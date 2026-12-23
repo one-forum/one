@@ -1,0 +1,1513 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#171c27">
+<title>ОНЭ Чат</title>
+<meta name="description" content="Демо мессенджера ОНЭ">
+<style>
+:root {
+  color-scheme: dark;
+  --canvas:#0d1017;
+  --rail:#12161f;
+  --panel:#171c27;
+  --surface:#202636;
+  --surface-hover:#292f42;
+  --border:#30384a;
+  --text:#f2f4fb;
+  --muted:#a9b3c9;
+  --accent:#d9fa82;
+  --accent-ink:#17201b;
+  --focus:#d9fa82;
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+  font-family:Inter,"Segoe UI",system-ui,sans-serif;
+}
+*,*::before,*::after { box-sizing:border-box; }
+html,body { margin:0; width:100%; min-width:0; background:var(--canvas); color:var(--text); }
+body { overflow:hidden; }
+button,input,textarea,select { font:inherit; }
+button,select { cursor:pointer; }
+button,a,input,textarea,select { -webkit-tap-highlight-color:transparent; }
+:focus-visible { outline:2px solid var(--focus); outline-offset:3px; }
+button { color:inherit; }
+button:disabled { opacity:.5; cursor:default; }
+a { color:inherit; }
+h1,h2,p { margin:0; }
+[hidden] { display:none!important; }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.icon { display:block; width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.shell {
+  height:100vh;
+  height:100dvh;
+  height:var(--app-height,100dvh);
+  display:grid;
+  grid-template-columns:78px clamp(270px,28vw,350px) minmax(0,1fr);
+  overflow:hidden;
+}
+.rail { background:var(--rail); border-right:1px solid var(--border); display:flex; flex-direction:column; align-items:center; padding:24px 12px 20px; gap:12px; }
+.brand { display:grid; place-items:center; width:48px; height:48px; border-radius:17px; background:var(--accent); color:var(--accent-ink); margin-bottom:18px; box-shadow:0 6px 25px #cffa7c20; }
+.brand .icon,.mobile-brand .icon { width:27px; height:27px; stroke-width:2; }
+.rail button { display:grid; place-items:center; width:48px; height:48px; border:1px solid transparent; border-radius:16px; background:transparent; color:var(--muted); }
+.rail button:hover { background:var(--surface); color:var(--text); }
+.rail button.current { background:#242c26; border-color:#384936; color:var(--accent); }
+.rail .account { margin-top:auto; background:#3a3149; border:1px solid #564563; border-radius:50%; color:#f0d8fb; font-weight:800; }
+.sidebar { background:var(--panel); border-right:1px solid var(--border); display:flex; flex-direction:column; min-height:0; min-width:0; }
+.side-top { padding:24px 20px 14px; }
+.eyebrow { display:flex; align-items:center; gap:8px; color:var(--accent); font-size:.75rem; letter-spacing:.14em; text-transform:uppercase; font-weight:800; margin-bottom:7px; }
+.mobile-brand { display:none; }
+.side-title,.topbar,.dialog-title { display:flex; align-items:center; gap:10px; }
+.side-title h1 { margin-right:auto; font-size:clamp(2rem,4vw,2.4rem); line-height:1.08; letter-spacing:-.06em; }
+.round,.action { min-height:44px; border:1px solid var(--border); border-radius:13px; padding:0 13px; display:inline-flex; align-items:center; justify-content:center; gap:8px; background:var(--surface); color:var(--text); }
+.round { flex:none; width:44px; padding:0; }
+.action { font-size:.875rem; font-weight:750; }
+.round:hover,.action:hover { background:var(--surface-hover); }
+.primary,.primary:hover,#new-chat,#new-chat:hover { background:var(--accent); color:var(--accent-ink); border-color:transparent; }
+.primary:hover,#new-chat:hover { filter:brightness(1.09); }
+.search { display:flex; align-items:center; gap:10px; min-height:46px; margin-top:19px; background:var(--rail); border:1px solid var(--border); border-radius:13px; padding:0 12px; color:var(--muted); }
+.search:focus-within { border-color:#8ba56b; }
+.search input { width:100%; min-width:0; height:44px; padding:0; border:0; background:transparent; color:var(--text); font-size:1rem; outline:none; }
+::placeholder { color:var(--muted); opacity:1; }
+.game { flex:none; min-height:70px; display:flex; align-items:center; gap:11px; overflow:hidden; text-decoration:none; padding:10px 12px; margin:0 20px 16px; border:1px solid #4b3b58; border-radius:15px; background:linear-gradient(112deg,#30253e,#232539); color:#fff; font-size:.925rem; font-weight:800; transition:background .18s,border-color .18s; }
+.game:hover { background:#392b49; border-color:#a377b3; }
+.game small { display:block; color:#d5c6e1; font-size:.8rem; font-weight:500; margin-top:3px; }
+.roblox { display:grid; place-items:center; width:44px; height:44px; flex:none; border-radius:12px; background:#ead4fc; color:#39264b; }
+.roblox::before { content:""; width:21px; height:21px; border:7px solid currentColor; border-radius:1px; transform:rotate(15deg); }
+.external { margin-left:auto; color:#e4c9f5; }
+.external .icon { width:18px; height:18px; }
+.chat-list { overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:0 12px 14px; flex:1; }
+.section-label { font-size:.75rem; font-weight:800; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); padding:12px 10px 7px; }
+.row { display:flex; width:100%; min-height:64px; align-items:center; gap:11px; border:1px solid transparent; background:transparent; text-align:left; border-radius:14px; padding:9px; color:inherit; }
+.row:hover { background:var(--surface); }
+.row[aria-current=true] { border-color:#45543f; background:#222d2b; }
+.row-copy { flex:1; min-width:0; }
+.row-copy strong,.row-copy small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.row-copy strong { font-size:.96rem; }
+.row-copy small { color:var(--muted); margin-top:4px; font-size:.875rem; }
+.avatar { display:grid; place-items:center; flex:none; width:44px; height:44px; border-radius:15px; background:#473b60; color:#f0ddfb; font-weight:850; }
+.avatar.mint { background:#244c42; color:#b6f0cb; }
+.avatar.peach { background:#553a3a; color:#ffceb1; }
+.avatar.blue { background:#2e4361; color:#c7e2ff; }
+.avatar.channel { background:#dcef9d; color:#293a21; }
+.side-footer { flex:none; border-top:1px solid var(--border); padding:7px 18px; color:var(--muted); font-size:.8rem; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.role-button { border:0; background:transparent; color:var(--accent); font-weight:750; min-height:44px; padding:0 4px; }
+.mobile-admin { display:none; }
+.main { min-height:0; min-width:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto; background:var(--canvas); }
+.topbar { justify-content:space-between; background:var(--panel); border-bottom:1px solid var(--border); padding:14px clamp(14px,3vw,34px); min-height:74px; }
+.chat-heading { display:flex; align-items:center; gap:11px; min-width:0; }
+.chat-heading>div { min-width:0; }
+.chat-heading h2 { font-size:1.2rem; letter-spacing:-.025em; overflow-wrap:anywhere; }
+.chat-heading small { display:block; margin-top:3px; color:var(--muted); font-size:.8rem; }
+.required { display:flex; align-items:center; gap:7px; border:1px solid #46553b; border-radius:30px; background:#202a24; color:#ddecbb; padding:8px 11px; font-size:.8rem; font-weight:700; }
+.required .icon { width:15px; height:15px; }
+.back { display:none; }
+.thread { min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:clamp(16px,3.8vw,42px) clamp(14px,5vw,62px); background:radial-gradient(ellipse at 70% 0%,#1d2c2d 0,transparent 58%),radial-gradient(#30384a 1px,transparent 1px) var(--canvas); background-size:auto,26px 26px; }
+.thread-inner { max-width:860px; min-width:0; margin:auto; }
+.hero { position:relative; overflow:hidden; isolation:isolate; display:grid; align-content:center; min-height:222px; padding:clamp(22px,5vw,44px); border:1px solid #516447; border-radius:25px; background:linear-gradient(118deg,#283b34,#192a27 62%,#23382f); margin-bottom:24px; box-shadow:0 14px 38px #0005; }
+.hero::before,.hero::after { content:""; position:absolute; z-index:-1; pointer-events:none; }
+.hero::before { right:-66px; top:50%; width:390px; aspect-ratio:1; transform:translateY(-50%) rotate(-24deg) scaleX(.7); border-radius:50%; background:repeating-radial-gradient(circle,#d9fa8200 0 11px,#d9fa8266 12px 13px,#d9fa8200 14px 20px); mask-image:linear-gradient(105deg,transparent 5%,black 55%); }
+.hero::after { right:14%; top:13%; width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 22px 4px #d9fa825c; }
+.hero .eyebrow { color:#e2f6bb; }
+.hero h2 { font-size:clamp(2.05rem,5vw,3.6rem); line-height:1; letter-spacing:-.063em; margin:2px 0 11px; }
+.hero p { font-size:.98rem; line-height:1.52; color:#d8e6d9; max-width:340px; }
+.date { display:table; margin:0 auto 15px; background:#202636; border:1px solid #354053; border-radius:22px; color:var(--muted); font-size:.78rem; padding:5px 11px; }
+.message { width:fit-content; max-width:min(86%,560px); background:var(--surface); border:1px solid #354053; border-radius:5px 17px 17px; margin-bottom:12px; padding:11px 14px; box-shadow:0 3px 14px #0003; }
+.message.own { margin-left:auto; background:#263c33; border-color:#455d45; border-radius:17px 5px 17px 17px; }
+.message strong { display:block; color:var(--accent); font-size:.84rem; margin-bottom:5px; }
+.message p { line-height:1.5; overflow-wrap:anywhere; white-space:pre-wrap; }
+.message time { display:block; text-align:right; font-size:.75rem; color:#b2bdca; margin-top:5px; }
+.empty { color:var(--muted); padding:12px; line-height:1.5; }
+.footer { min-width:0; border-top:1px solid var(--border); background:var(--panel); padding:11px clamp(14px,5vw,62px) max(11px,var(--safe-bottom)); }
+.footer form { display:flex; align-items:end; gap:9px; max-width:860px; margin:auto; }
+.footer textarea { display:block; resize:none; flex:1; min-width:0; border:1px solid var(--border); border-radius:13px; background:var(--rail); padding:10px 12px; line-height:23px; min-height:45px; max-height:120px; color:var(--text); font-size:1rem; }
+.footer .action { min-height:45px; }
+.footer-note { display:flex; gap:8px; align-items:center; justify-content:center; min-height:44px; color:var(--muted); font-size:.875rem; }
+.footer-note .icon { width:16px; height:16px; }
+dialog { border:1px solid #424e63; border-radius:22px; color:var(--text); background:var(--panel); padding:20px; width:min(480px,calc(100% - 28px)); max-height:calc(var(--app-height,100dvh) - 30px); overscroll-behavior:contain; box-shadow:0 18px 70px #0009; }
+dialog::backdrop { background:#080b13b8; }
+.dialog-title { justify-content:space-between; }
+.dialog-title h2 { font-size:1.35rem; letter-spacing:-.03em; }
+.dialog-content { margin-top:12px; }
+.dialog-content p { color:var(--muted); line-height:1.5; margin:8px 0 14px; }
+.dialog-content label { font-weight:750; display:block; margin:10px 0 6px; }
+.dialog-content input,.dialog-content select { width:100%; min-height:46px; padding:10px; border:1px solid var(--border); border-radius:12px; background:var(--rail); color:var(--text); margin-bottom:12px; font-size:1rem; }
+.applicant { grid-column:2/-1; display:grid; place-items:center; overflow:auto; padding:18px; background:radial-gradient(ellipse at 60% 5%,#283e32,transparent 68%),var(--canvas); }
+.gate-card { width:min(100%,460px); background:var(--panel); border:1px solid var(--border); border-radius:22px; padding:24px; }
+.gate-card p { color:var(--muted); margin:12px 0 18px; line-height:1.55; }
+.gate-card .action { margin:0 8px 8px 0; }
+.request { padding:10px 0; border-bottom:1px solid var(--border); }
+.request strong { display:block; }
+.request .action { margin:8px 6px 0 0; }
+.admin-list { margin-top:13px; }
+.admin-list h3 { margin:0 0 6px; font-size:1rem; }
+.admin-list .row { justify-content:space-between; }
+.toast { position:fixed; bottom:calc(68px + var(--safe-bottom)); left:50%; transform:translateX(-50%); z-index:5; background:var(--surface); color:var(--text); border:1px solid #526148; border-radius:12px; padding:11px 15px; max-width:calc(100% - 24px); width:max-content; }
+@media (max-width:760px) {
+  .shell { grid-template-columns:minmax(0,1fr); }
+  .rail { display:none; }
+  .sidebar { border:0; }
+  .mobile-brand { display:grid; place-items:center; width:23px; height:23px; background:var(--accent); color:var(--accent-ink); border-radius:8px; }
+  .mobile-brand .icon { width:15px; height:15px; }
+  .side-top { padding:calc(16px + env(safe-area-inset-top,0px)) 15px 12px; }
+  .side-title { gap:8px; }
+  .search { margin-top:13px; }
+  .game { margin:0 15px 9px; min-height:62px; }
+  .chat-list { padding-inline:9px; }
+  .side-footer { padding:3px 15px max(3px,var(--safe-bottom)); }
+  .main { display:none; }
+  .shell.in-chat .sidebar { display:none; }
+  .shell.in-chat .main { display:grid; }
+  .back,.mobile-admin { display:inline-flex; }
+  .topbar { padding:calc(7px + env(safe-area-inset-top,0px)) 12px 7px; min-height:61px; }
+  .chat-heading { gap:9px; }
+  .chat-heading h2 { font-size:1.025rem; }
+  .chat-heading .avatar { width:40px; height:40px; border-radius:12px; }
+  .back { border:0; background:transparent; width:44px; }
+  .required { display:none; }
+  .applicant { grid-column:1; }
+  .hero { border-radius:18px; min-height:142px; padding:19px; margin-bottom:15px; }
+  .hero::before { width:265px; right:-79px; opacity:.65; }
+  .hero::after { display:none; }
+  .hero h2 { font-size:2rem; margin-bottom:7px; }
+  .hero p { font-size:.9rem; }
+  .thread { padding:13px 12px; }
+  .message { max-width:92%; }
+  .footer { padding:8px 11px max(8px,var(--safe-bottom)); }
+  .footer .action .send-label { display:none; }
+  .footer .action { flex:none; width:45px; padding:0; }
+  .footer-note { justify-content:center; }
+  dialog { padding:16px; }
+}
+@media (max-width:760px) and (max-height:520px) {
+  .side-top { padding-top:7px; }
+  .game { min-height:50px; padding-block:5px; }
+  .roblox { width:36px; height:36px; }
+  .hero { min-height:0; }
+}
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important; } }
+
+.room-tool { margin-left:auto; }
+.side-tools { display:flex; gap:8px; padding:0 20px 10px; }
+.side-tools .action { width:100%; justify-content:flex-start; min-width:0; }
+.profile-trigger { border:0; padding:0; font:inherit; }
+.profile-trigger:not(:disabled):hover,.message-author:hover { filter:brightness(1.14); text-decoration:underline; }
+.profile-trigger:disabled { opacity:1; }
+.message-author { display:block; min-height:30px; border:0; padding:0; background:none; color:var(--accent); text-align:left; font-size:.84rem; font-weight:750; }
+.profile-header { display:flex; align-items:center; gap:14px; min-width:0; }
+.profile-header .avatar { width:62px; height:62px; }
+.profile-header h3,.giveaway-card h3 { margin:0; font-size:1.15rem; overflow-wrap:anywhere; }
+.profile-header p { margin:4px 0 0; overflow-wrap:anywhere; }
+.profile-facts,.feature-actions { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 0; }
+.profile-facts span { padding:6px 10px; border-radius:20px; background:var(--surface); color:var(--muted); font-size:.875rem; }
+.profile-bio { overflow-wrap:anywhere; white-space:pre-wrap; }
+.moderation { border-top:1px solid var(--border); padding-top:11px; }
+.dialog-content textarea { width:100%; min-height:76px; resize:vertical; border:1px solid var(--border); border-radius:12px; background:var(--rail); color:var(--text); padding:10px; font:inherit; }
+.dialog-content .form-error { color:#ffb0ac; }
+.form-error:empty { display:none; }
+.dialog-content .field-help { margin-top:-4px; font-size:.875rem; }
+.danger,.danger:hover { color:#fff; background:#933c4b; }
+.giveaway-card { padding:13px; margin-bottom:12px; border:1px solid var(--border); border-radius:15px; background:var(--rail); }
+.giveaway-card p { margin:6px 0; }
+.hero p { overflow-wrap:anywhere; }
+@media(max-width:760px) {
+  .side-tools { padding-inline:15px; }
+  .room-tool { font-size:0; width:44px; padding:0; }
+  .room-tool .icon { width:20px; }
+  .message-author { min-height:40px; }
+}
+
+
+.gift-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:12px;margin:12px 0}
+.gift-card{min-width:0;width:100%;display:grid;gap:6px;border:1px solid var(--border);border-radius:16px;background:var(--panel);padding:8px;color:var(--text);text-align:left}
+.gift-card:hover{border-color:var(--accent)}
+.gift-card strong,.gift-card span,.gift-card small{padding-inline:4px;overflow-wrap:anywhere}
+.gift-card small{color:var(--accent);font-weight:750}
+.gift-card>span{color:var(--muted);font-size:.875rem}
+.gift-art{border-radius:12px;overflow:hidden;aspect-ratio:186/146;display:grid;place-items:center}
+.gift-art svg{display:block;width:100%;height:100%}
+.studio-preview{max-width:230px;margin:0 auto}
+.market-tabs{margin:0 0 14px}
+.event-card{display:grid;grid-template-columns:minmax(105px,158px) minmax(0,1fr);align-items:center;gap:14px;margin-top:12px}
+.event-info{min-width:0;overflow-wrap:anywhere}
+.profile-gifts{margin:18px 0 0}
+.main.market{grid-template-rows:auto minmax(0,1fr)}
+.main.market .footer{display:none}
+@media(max-width:480px){.gift-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.market-tabs{gap:5px}.market-tabs .action{padding-inline:9px}.event-card{gap:9px}.event-info .action{width:100%;text-align:left}}
+
+
+.price-panel{display:grid;gap:7px;margin:12px 0}
+.price-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--panel)}
+.price-row>div{min-width:0;overflow-wrap:anywhere}
+.price-row small{display:block;color:var(--muted);margin-top:4px}
+.price-row .action{flex:none}
+.busy{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:#0d1017bd;color:#fff;font-weight:700;touch-action:none}
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+  <nav class="rail" aria-label="Меню ОНЭ">
+    <div class="brand" id="brand" aria-label="ОНЭ"></div>
+    <button class="current" id="rail-chats" aria-label="Чаты" title="Чаты"></button>
+    <button id="rail-admin" aria-label="Заявки и роли" title="Заявки и роли"></button>
+    <button class="account" id="rail-account" aria-label="Роль в демо" title="Роль в демо">В</button>
+  </nav>
+  <aside class="sidebar" id="sidebar" aria-label="Список чатов">
+    <div class="side-top">
+      <div class="eyebrow"><span class="mobile-brand" id="mobile-brand" aria-hidden="true"></span>ОНЭ Чат</div>
+      <div class="side-title"><h1 id="sidebar-title" tabindex="-1">Чаты</h1><button class="round mobile-admin" id="mobile-admin" aria-label="Заявки и роли" title="Заявки и роли"></button><button class="round" id="new-chat" aria-label="Новый чат" title="Новый чат"></button></div>
+      <label class="search"><span id="search-icon"></span><span class="sr">Поиск по чатам</span><input id="chat-search" type="search" placeholder="Поиск по чатам" autocomplete="off"></label>
+    </div>
+    <a class="game" href="https://roblox.com/share?code=c2a9c4b6347f214990d0499f3717a664&amp;stamp=1798020396885&amp;type=ExperienceDetails" target="_blank" rel="noopener noreferrer"><span class="roblox" aria-hidden="true"></span><span>Roblox игра<small>Открыть в Roblox</small></span><span class="external" id="external-icon"></span></a>
+    <div class="side-tools"><button class="action" id="giveaways"></button></div>
+    <div id="chat-list" class="chat-list"></div>
+    <div class="side-footer"><span>ОНЭ · закрытый чат</span><button class="role-button" id="role-button"></button></div>
+  </aside>
+  <main class="main" id="main">
+    <header class="topbar"><div class="chat-heading"><button class="round back" id="back" aria-label="Назад к чатам"></button><button type="button" class="avatar profile-trigger" id="room-avatar"></button><div><h2 id="room-title" tabindex="-1"></h2><small id="room-subtitle"></small></div></div><button type="button" class="action room-tool" id="members" hidden></button><div class="required" id="required"><span id="lock-icon"></span>Обязательный канал</div></header>
+    <section class="thread" id="thread" aria-label="Переписка"><div class="thread-inner" id="thread-inner"></div></section>
+    <footer class="footer"><div class="footer-note" id="readonly"></div><form id="composer"><label class="sr" for="message">Сообщение</label><textarea id="message" rows="1" maxlength="2000" required></textarea><button class="action primary" id="send" type="submit"></button></form></footer>
+  </main>
+  <section class="applicant" id="gate" hidden><div class="gate-card" id="gate-card"></div></section>
+</div>
+<dialog id="dialog" aria-labelledby="modal-heading"><div class="dialog-title"><h2 id="modal-heading"></h2><button class="round" id="close" aria-label="Закрыть"></button></div><div class="dialog-content" id="modal-content"></div></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+<script type="module">
+
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
+import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import { collection, doc, getFirestore, onSnapshot, query, runTransaction, serverTimestamp, where } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+
+const defaults = {name:'Общий чат',description:'Чат команды ОНЭ'};
+const scope = 'oneMessenger/main';
+const buckets = ['users','rooms','messages','settings','gifts','raffles','ids'];
+const defaultState = () => ({people:{}, announcements:[], chats:{}, group:{...defaults,messages:[]}, giftData:{items:[],events:[],prices:{},nextSerial:1,nextEvent:1}});
+const sortKeys = value => Array.isArray(value) ? value.map(sortKeys) : value && typeof value === 'object'
+  ? Object.fromEntries(Object.keys(value).sort().map(key => [key,sortKeys(value[key])])) : value;
+const equals = (first,second) => JSON.stringify(sortKeys(first)) === JSON.stringify(sortKeys(second));
+const timeText = value => new Date(value).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
+const approved = user => user && user.status === 'approved' && !user.banned;
+
+export async function connectChat(publish, defer = () => false) {
+  const config = {"apiKey": "AIzaSyA0TPHuNh-DVNKUFtzODOkrI79hOHWwDV8", "authDomain": "one-messenger-84073.firebaseapp.com", "projectId": "one-messenger-84073", "appId": "1:33071211956:web:6699b6f701fd9887c33ee1"};
+  if (!config.projectId || !config.apiKey || !config.authDomain || !config.appId) throw new Error('missing-config');
+  const app = initializeApp(config);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const maps = Object.fromEntries(buckets.map(bucket => [bucket,new Map()]));
+  const watches = new Map();
+  let activeUser = '';
+  let uid = '';
+  let own = null;
+  let ownStop = () => {};
+  let status = 'Войдите через Google и подайте заявку.';
+  let pending = false;
+  let displayed = new Map();
+  let generation = 0;
+  let revision = 0;
+  const collectionFor = bucket => collection(db,scope,bucket);
+  const documentFor = (bucket,id) => doc(db,scope,bucket,id);
+
+  function publishState(force = false) {
+    if ((pending || defer()) && !force) return;
+    const state = defaultState();
+    for (const [id, person] of maps.users) state.people[id] = person;
+    if (own) state.people[uid] = own;
+    const team = maps.settings.get('group');
+    if (team) Object.assign(state.group,team);
+    const prices = maps.settings.get('prices');
+    if (prices) state.giftData.prices = prices;
+    for (const [id, room] of maps.rooms) if (room.members.includes(uid)) state.chats[id] = [];
+    for (const [id, message] of maps.messages) {
+      const room = message.room === 'channel' ? state.announcements
+        : message.room === 'group' ? state.group.messages : state.chats[message.room];
+      if (!room) continue;
+      const sentAt = message.created?.toMillis?.() ?? message.sentAt;
+      room.push({id,from:message.from,text:message.text,sentAt,time:timeText(sentAt)});
+    }
+    for (const messages of [state.announcements,state.group.messages,...Object.values(state.chats)]) {
+      messages.sort((a,b) => a.sentAt - b.sentAt || a.id.localeCompare(b.id));
+    }
+    state.giftData.items = [...maps.gifts.values()].sort((a,b) => a.serial - b.serial);
+    state.giftData.events = [...maps.raffles.values()].sort((a,b) => b.id - a.id);
+    state.giftData.nextSerial = Math.max(0,...state.giftData.items.map(item => item.serial)) + 1;
+    state.giftData.nextEvent = Math.max(0,...state.giftData.events.map(event => event.id)) + 1;
+    displayed = records(state);
+    publish(structuredClone(state),uid,status);
+  }
+
+  function records(state) {
+    const result = new Map();
+    const add = (bucket,id,value) => result.set(bucket+'/'+id,{bucket,id:String(id),value:structuredClone(value)});
+    for (const [id,person] of Object.entries(state.people)) {
+      add('users',id,person);
+      if (person.publicId > 0) add('ids',person.publicId,{uid:id});
+    }
+    for (const room of Object.keys(state.chats)) add('rooms',room,{members:room.split(':')});
+    function messages(room,list) {
+      for (const item of list) add('messages',item.id,{room,from:item.from,text:item.text,sentAt:item.sentAt});
+    }
+    messages('channel',state.announcements);
+    messages('group',state.group.messages);
+    for (const [room,list] of Object.entries(state.chats)) messages(room,list);
+    add('settings','group',{name:state.group.name,description:state.group.description});
+    add('settings','prices',state.giftData.prices);
+    for (const gift of state.giftData.items) add('gifts',gift.serial,gift);
+    for (const event of state.giftData.events) add('raffles',event.id,event);
+    return result;
+  }
+
+  function stopWatch(name) {
+    watches.get(name)?.stop();
+    watches.delete(name);
+  }
+  function stopShared() {
+    for (const name of [...watches.keys()]) stopWatch(name);
+    for (const bucket of buckets) maps[bucket].clear();
+  }
+  function watch(name,bucket,ref) {
+    if (watches.has(name)) return;
+    const watchToken = {ids:new Set(),stop:() => {}};
+    watches.set(name,watchToken);
+    watchToken.stop = onSnapshot(ref,snapshot => {
+      if (watches.get(name) !== watchToken) return;
+      revision++;
+      for (const id of watchToken.ids) maps[bucket].delete(id);
+      watchToken.ids = new Set(snapshot.docs.map(row => row.id));
+      for (const row of snapshot.docs) maps[bucket].set(row.id,row.data());
+      if (bucket === 'rooms') {
+        for (const id of watchToken.ids) watch('msg:'+id,'messages',query(collectionFor('messages'),where('room','==',id)));
+      }
+      publishState();
+    },() => {
+      if (watches.get(name) !== watchToken) return;
+      status = 'Часть данных недоступна. Проверьте правила Firestore.';
+      publishState();
+    });
+  }
+  function watchShared() {
+    for (const bucket of ['users','settings','gifts','raffles']) watch(bucket,bucket,collectionFor(bucket));
+    watch('rooms','rooms',query(collectionFor('rooms'),where('members','array-contains',uid)));
+    for (const room of ['group','channel']) watch('msg:'+room,'messages',query(collectionFor('messages'),where('room','==',room)));
+  }
+
+  onAuthStateChanged(auth,async user => {
+    const session = ++generation;
+    stopShared();
+    ownStop();
+    own = null;
+    activeUser = user?.uid ?? '';
+    uid = activeUser;
+    status = uid ? 'Загружаем профиль…' : 'Войдите через Google и подайте заявку.';
+    publishState(true);
+    if (!user) return;
+    const ref = documentFor('users',user.uid);
+    try {
+      await runTransaction(db,async transaction => {
+        if ((await transaction.get(ref)).exists()) return;
+        const name = (user.displayName || 'Участник').trim().slice(0,60) || 'Участник';
+        transaction.set(ref,{name,username:'user.'+user.uid.slice(0,12),bio:'',role:'applicant',status:'new',publicId:0,banned:false,hiddenFromGroup:false});
+      });
+      if (session !== generation) return;
+      ownStop = onSnapshot(ref,snapshot => {
+        if (session !== generation) return;
+        revision++;
+        own = snapshot.data() ?? null;
+        if (approved(own)) watchShared();
+        else stopShared();
+        publishState(!approved(own));
+      },() => {
+        if (session !== generation) return;
+        status = 'Профиль недоступен. Проверьте правила Firestore.';
+        publishState(true);
+      });
+    } catch {
+      if (session !== generation) return;
+      status = 'Не удалось создать профиль. Проверьте, что Firestore настроен и правила опубликованы.';
+      publishState(true);
+    }
+  });
+
+  async function save(state) {
+    if (pending || !uid || uid !== activeUser) throw new Error('conflict');
+    const session = generation;
+    const readRevision = revision;
+    const next = records(state);
+    const baseline = displayed;
+    const changes = [...next].filter(([key,record]) => !equals(record.value,displayed.get(key)?.value));
+    for (const [key,record] of displayed) {
+      if (record.bucket === 'ids' && !next.has(key)) changes.push([key,{...record,value:null}]);
+    }
+    if (!changes.length) return;
+    pending = true;
+    try {
+      await runTransaction(db,async transaction => {
+        const snapshots = await Promise.all(changes.map(([,row]) => transaction.get(documentFor(row.bucket,row.id))));
+        for (const [index,[key,row]] of changes.entries()) {
+          const snapshot = snapshots[index];
+          if (session !== generation) throw new Error('conflict');
+          const previous = baseline.get(key)?.value;
+          if (snapshot.exists()) {
+            const actual = snapshot.data();
+            if (row.bucket === 'messages' || !equals(previous,actual)) throw new Error('conflict');
+          } else if (previous && row.bucket !== 'settings') throw new Error('conflict');
+        }
+        for (const [,row] of changes) {
+          const value = row.bucket === 'messages' ? {...row.value,created:serverTimestamp()} : row.value;
+          if (value === null) transaction.delete(documentFor(row.bucket,row.id));
+          else transaction.set(documentFor(row.bucket,row.id),value);
+        }
+      });
+      if (session === generation && readRevision === revision) {
+        for (const [,row] of changes) {
+          if (row.value === null) maps[row.bucket].delete(row.id);
+          else maps[row.bucket].set(row.id,row.value);
+          if (row.bucket === 'users' && row.id === uid) own = row.value;
+        }
+      }
+    } finally {
+      pending = false;
+      publishState(true);
+    }
+  }
+  return {
+    get pending(){return pending;},
+    refresh:() => publishState(),
+    save,
+    login:() => signInWithPopup(auth,new GoogleAuthProvider()),
+    logout:() => signOut(auth)
+  };
+}
+
+
+'use strict';
+const byId = id => document.getElementById(id);
+const paths = {
+  brand:'<path d="M19 11a7 7 0 1 1-3.1-5.8M12 12l8-8m-4 0h4v4"/>',
+  chat:'<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.6-2.7A7.5 7.5 0 1 1 20 11.5Z"/>',
+  shield:'<path d="M12 22s7-3.5 7-10V5l-7-3-7 3v7c0 6.5 7 10 7 10Z"/><path d="m9 12 2 2 4-4"/>',
+  edit:'<path d="M12 20H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h8m3 2 2 2m-8 7 2.5-.5L21 6l-3-3-8.5 8.5L9 14z"/>',
+  search:'<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>',
+  external:'<path d="M13 5h6v6m0-6-8 8m7 1v5H5V6h5"/>',
+  back:'<path d="m14 6-6 6 6 6"/>', close:'<path d="m6 6 12 12M6 18 18 6"/>',
+  lock:'<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  send:'<path d="m3 4 18 8-18 8 4-8-4-8Zm4 8h14"/>',
+  users:'<circle cx="9" cy="8" r="3"/><path d="M3 19v-2a6 6 0 0 1 12 0v2m1-14a3 3 0 1 1 0 6m5 8v-2a5 5 0 0 0-3-4"/>',
+  gift:'<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M12 9v11M3 13h18M12 9H8a2 2 0 1 1 2-2l2 2Zm0 0h4a2 2 0 1 0-2-2l-2 2Z"/>',
+  channel:'<path d="M4 10v4h4l8 4V6l-8 4H4Zm5 5 1 5m9-10 2-1m-2 5 2 1"/>'
+};
+function icon(name) {
+  return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + paths[name] + '</svg>';
+}
+for (const [id, name] of Object.entries({brand:'brand','mobile-brand':'brand','rail-chats':'chat','rail-admin':'shield','mobile-admin':'shield','new-chat':'edit','search-icon':'search','external-icon':'external',back:'back','lock-icon':'lock',close:'close'})) {
+  byId(id).innerHTML = icon(name);
+}
+const memberUsername = /^[a-zA-Z0-9.]{5,}$/;
+let data = {people:{}, announcements:[], chats:{}, group:{name:'Общий чат',description:'',messages:[]}, giftData:{items:[],events:[],prices:{},nextSerial:1,nextEvent:1}};
+let account = '';
+function nextPublicId(role) {
+  const taken = new Set(Object.values(data.people).map(person => person.publicId));
+  let id = role === 'admin' ? 100 : 1000;
+  while (taken.has(id)) id++;
+  if (role === 'admin' && id >= 1000) throw new RangeError('Нет свободных ID администратора');
+  return id;
+}
+let room = 'channel';
+let toastTimer;
+const roleName = { owner:'Владелец', admin:'Администратор', member:'Участник', applicant:'Заявитель' };
+const me = () => data.people[account];
+const canPost = () => isApproved(me()) && ['owner','admin'].includes(me().role);
+const chatKey = other => [account, other].sort().join(':');
+const isApproved = person => Boolean(person && !person.banned && person.role !== 'applicant');
+const dialog = byId('dialog');
+const mobile = matchMedia('(max-width: 760px)');
+const field = byId('message');
+const thread = byId('thread');
+
+function syncViewport() {
+  const viewport = window.visualViewport;
+  if (!viewport || !mobile.matches || viewport.scale !== 1) {
+    document.documentElement.style.removeProperty('--app-height');
+    return;
+  }
+  const wasAtBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 24;
+  document.documentElement.style.setProperty('--app-height', Math.round(viewport.height) + 'px');
+  if (wasAtBottom && document.activeElement === field) thread.scrollTop = thread.scrollHeight;
+}
+function fitComposer() {
+  field.style.height = '';
+  if (field.value) field.style.height = Math.min(120, field.scrollHeight + 2) + 'px';
+}
+window.visualViewport?.addEventListener('resize', syncViewport);
+mobile.addEventListener('change', syncViewport);
+field.addEventListener('input', fitComposer);
+syncViewport();
+async function save() {
+  const unlock = document.createElement('div');
+  unlock.className = 'busy';
+  unlock.setAttribute('role','status');
+  unlock.textContent = 'Сохраняем изменения…';
+  document.body.append(unlock);
+  try {
+    await cloud.save(data);
+    return true;
+  } catch (error) {
+    notify(error.code === 'permission-denied' ? 'Недостаточно прав для этого действия.' : error.message === 'conflict' ? 'Данные уже изменились. Повторите действие.' : 'Сохранить не удалось. Проверьте подключение.');
+    return false;
+  } finally {
+    unlock.remove();
+  }
+}
+function notify(text) {
+  byId('toast').textContent = text;
+  byId('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { byId('toast').hidden = true; }, 3000);
+}
+function element(tag, className, value) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (value !== undefined) node.textContent = value;
+  return node;
+}
+function makeButton(label, fn, className = 'action') {
+  const node = element('button', className, label);
+  node.type = 'button';
+  node.addEventListener('click', fn);
+  return node;
+}
+function openModal(title) {
+  byId('modal-heading').textContent = title;
+  const host = byId('modal-content');
+  host.replaceChildren();
+  if (!dialog.open) dialog.showModal();
+  return host;
+}
+function avatar(node, id) {
+  const shared = id === 'channel' || id === 'group';
+  node.className = 'avatar ' + (node.id === 'room-avatar' ? 'profile-trigger ' : '') + (shared ? 'channel' : data.people[id].color);
+  if (shared) node.innerHTML = icon(id === 'group' ? 'users' : 'channel');
+  else node.textContent = data.people[id].name.slice(0,1).toUpperCase();
+}
+function renderList() {
+  const list = byId('chat-list');
+  const query = byId('chat-search').value.trim().toLocaleLowerCase('ru');
+  list.replaceChildren();
+  function addRow(id, label, messages) {
+    const row = makeButton('', () => openRoom(id), 'row');
+    row.setAttribute('aria-current', String(room === id));
+    const mark = element('span');
+    avatar(mark, id);
+    const copy = element('span', 'row-copy');
+    const latest = messages.at(-1);
+    copy.append(element('strong', '', label), element('small', '', latest ? latest.text : (id === 'group' ? 'Обязательный чат команды' : 'Начните переписку')));
+    row.append(mark, copy);
+    list.append(row);
+  }
+  if ('объявления'.includes(query) || data.group.name.toLocaleLowerCase('ru').includes(query)) {
+    list.append(element('div','section-label','Для всех'));
+  }
+  if ('объявления'.includes(query)) {
+    addRow('channel', 'Объявления', data.announcements);
+  }
+  if (data.group.name.toLocaleLowerCase('ru').includes(query)) addRow('group',data.group.name,data.group.messages);
+  const peers = Object.keys(data.chats).map(key => key.split(':')).filter(pair => pair.includes(account)).map(pair => pair.find(id => id !== account)).filter(id => data.people[id].name.toLocaleLowerCase('ru').includes(query));
+  peers.sort((a,b) => (data.chats[chatKey(b)].at(-1)?.sentAt || 0) - (data.chats[chatKey(a)].at(-1)?.sentAt || 0));
+  if (peers.length || !query) list.append(element('div','section-label','Личные чаты'));
+  for (const id of peers) addRow(id, data.people[id].name, data.chats[chatKey(id)]);
+  if (!list.children.length) list.append(element('p','empty','Ничего не найдено.'));
+  else if (!query && !peers.length) list.append(element('p','empty','Нажмите «Новый чат», чтобы написать участнику.'));
+}
+function renderRoom() {
+  byId('main').classList.toggle('market',room === 'market');
+  if (room === 'market') return renderMarket();
+  const channel = room === 'channel';
+  const group = room === 'group';
+  const privateRoom = !channel && !group;
+  const chat = byId('thread-inner');
+  avatar(byId('room-avatar'), room);
+  byId('room-avatar').disabled = !privateRoom;
+  byId('room-avatar').setAttribute('aria-label',privateRoom ? 'Открыть профиль ' + data.people[room].name : 'Значок чата');
+  byId('room-title').textContent = channel ? 'Объявления' : group ? data.group.name : data.people[room].name;
+  byId('room-subtitle').textContent = channel ? 'Канал команды ОНЭ' : group ? 'Обязательный чат' : publicName(data.people[room]);
+  byId('members').hidden = !group;
+  byId('members').innerHTML = icon('users') + '<span>Участники</span>';
+  byId('members').setAttribute('aria-label','Участники общего чата');
+  byId('required').hidden = !channel;
+  const readOnly = channel && !canPost() || privateRoom && !isApproved(data.people[room]);
+  byId('readonly').hidden = !readOnly;
+  byId('readonly').innerHTML = icon('lock') + (channel ? 'Публикуют только администраторы' : 'Аккаунт недоступен');
+  byId('composer').hidden = readOnly;
+  field.placeholder = channel ? 'Новое объявление' : 'Написать сообщение';
+  byId('send').innerHTML = icon('send') + '<span class="send-label">' + (channel ? 'Опубликовать' : 'Отправить') + '</span>';
+  byId('send').setAttribute('aria-label', channel ? 'Опубликовать' : 'Отправить');
+  chat.replaceChildren();
+  if (channel) {
+    const hero = element('div','hero');
+    hero.append(element('p','eyebrow','Канал команды'),element('h2','','Новости ОНЭ'),element('p','','Сборы, обновления и важные объявления от администраторов.'));
+    chat.append(hero);
+  }
+  if (group) {
+    const hero = element('div','hero');
+    hero.append(element('h2','',data.group.name));
+    if (data.group.description) hero.append(element('p','',data.group.description));
+    if (canPost()) {
+      const tools = element('div','feature-actions');
+      tools.append(makeButton('Настройки чата',showGroupSettings));
+      hero.append(tools);
+    }
+    chat.append(hero);
+  }
+  const messages = roomMessages() || [];
+  if (!messages.length) chat.append(element('div','date','Начало переписки'));
+  let currentDate;
+  for (const msg of messages) {
+    const day = msg.sentAt ? new Date(msg.sentAt).toLocaleDateString('ru', {day:'numeric', month:'long'}) : 'Пример переписки';
+    if (day !== currentDate) {
+      chat.append(element('div','date',day));
+      currentDate = day;
+    }
+    const card = element('article', msg.from === account && !channel ? 'message own' : 'message');
+    if (channel || group) card.append(makeButton(data.people[msg.from].name, () => showProfile(msg.from), 'message-author'));
+    card.append(element('p','',msg.text),element('time','',msg.time));
+    chat.append(card);
+  }
+  fitComposer();
+  thread.scrollTop = thread.scrollHeight;
+}
+function roomMessages() {
+  if (room === 'channel') return data.announcements;
+  if (room === 'group') return data.group.messages;
+  return data.chats[chatKey(room)];
+}
+function openRoom(id) {
+  room = id;
+  byId('message').value = '';
+  byId('shell').classList.add('in-chat');
+  renderList();
+  renderRoom();
+  if (mobile.matches) byId('room-title').focus({preventScroll:true});
+}
+
+function showContacts() {
+  const host = openModal('Новый чат');
+  const search = element('input');
+  search.type = 'search';
+  search.placeholder = 'Найти участника';
+  search.setAttribute('aria-label','Найти участника');
+  const results = element('div');
+  host.append(search, results);
+  function showResults() {
+    const query = search.value.trim().toLocaleLowerCase('ru');
+    results.replaceChildren();
+    for (const [id, person] of Object.entries(data.people)) {
+      if (id === account || !isApproved(person) || !(person.name + ' ' + publicName(person)).toLocaleLowerCase('ru').includes(query)) continue;
+      results.append(profileRow(id,publicName(person)));
+    }
+    if (!results.childElementCount) results.append(element('p','','Участники не найдены.'));
+  }
+  search.addEventListener('input',showResults);
+  showResults();
+  if (!mobile.matches) search.focus();
+}
+function showAdmin() {
+  if (!canPost()) return;
+  const host = openModal('Заявки и роли');
+  const pending = Object.entries(data.people).filter(([,person]) => person.status === 'pending' && !person.banned);
+  if (!pending.length) host.append(element('p','','Нет заявок на рассмотрении.'));
+  for (const [,person] of pending) {
+    const card = element('div','request');
+    card.append(element('strong','',person.name));
+    card.append(makeButton('Принять', async () => {
+      person.role = 'member';
+      if (person.publicId < 1000) person.publicId = nextPublicId('member');
+      person.status = 'approved';
+      if (!await save()) return;
+      showAdmin();
+      notify('Заявка принята');
+    },'action primary'), makeButton('Отклонить', async () => {
+      person.status = 'rejected';
+      if (!await save()) return;
+      showAdmin();
+      notify('Заявка отклонена');
+    }));
+    host.append(card);
+  }
+  const roster = element('div','admin-list');
+  const adminCount = Object.values(data.people).filter(person => person.role === 'admin').length;
+  roster.append(element('h3','','Администраторы · ' + adminCount + ' из 4'));
+  for (const person of Object.values(data.people).filter(isApproved)) {
+    if (person.role === 'owner' || (person.role === 'member' && me().role !== 'owner')) continue;
+    const row = element('div','row');
+    row.append(element('strong','',person.name));
+    if (me().role === 'owner') {
+      const button = makeButton(person.role === 'admin' ? 'Снять роль' : 'Назначить', async () => {
+        person.role = person.role === 'admin' ? 'member' : 'admin';
+        person.publicId = nextPublicId(person.role);
+        if (person.role === 'member' && !memberUsername.test(person.username)) {
+          let username = 'user.' + person.publicId;
+          while (usernameTaken(username)) username += '.';
+          person.username = username;
+        }
+        if (!await save()) return;
+        showAdmin();
+      });
+      button.disabled = person.role === 'member' && adminCount >= 4;
+      row.append(button);
+    }
+    roster.append(row);
+  }
+  host.append(roster);
+  const moderation = element('div','admin-list');
+  moderation.append(element('h3','','Аккаунты'));
+  for (const [id, person] of Object.entries(data.people)) {
+    if (id !== account && person.role !== 'owner') moderation.append(profileRow(id,person.banned ? 'Заблокирован' : roleName[person.role]));
+  }
+  host.append(moderation);
+}
+function renderGate() {
+  const host = byId('gate-card');
+  const person = me();
+  if (!person) return showAccess();
+  const status = person.banned ? 'banned' : person.status;
+  host.replaceChildren(element('div','eyebrow','ОНЭ Чат'), element('h2','','Доступ к чату'));
+  const detail = {banned:'Этот аккаунт заблокирован. Повторная заявка недоступна.',new:'Отправьте заявку, чтобы администраторы открыли вам доступ.',pending:'Заявка на рассмотрении.',rejected:'Администратор отклонил заявку.'};
+  host.append(element('p','',detail[status]));
+  if (status === 'new') host.append(makeButton('Подать заявку', async () => {
+    if (me().banned) return;
+    me().status = 'pending';
+    if (!await save()) return;
+    renderGate();
+  },'action primary'));
+  host.append(makeButton('Выйти', () => cloud.logout()));
+}
+function render() {
+  const allowed = isApproved(me());
+  byId('sidebar').hidden = !allowed;
+  byId('main').hidden = !allowed;
+  byId('gate').hidden = allowed;
+  byId('rail-chats').hidden = !allowed;
+  byId('rail-admin').hidden = !canPost();
+  byId('mobile-admin').hidden = !canPost();
+  byId('role-button').textContent = 'Мой профиль';
+  byId('rail-account').hidden = !allowed;
+  byId('rail-account').textContent = me()?.name?.[0] ?? 'О';
+  if (allowed) {
+    renderList();
+    renderRoom();
+  } else renderGate();
+}
+byId('new-chat').onclick = showContacts;
+byId('mobile-admin').onclick = showAdmin;
+byId('rail-admin').onclick = showAdmin;
+byId('role-button').onclick = () => showProfile(account);
+byId('rail-account').onclick = () => account && showProfile(account);
+byId('room-avatar').onclick = () => showProfile(room);
+byId('members').onclick = showMembers;
+byId('giveaways').innerHTML = icon('gift') + '<span>Розыгрыши</span>';
+byId('giveaways').onclick = showMarket;
+byId('close').onclick = () => dialog.close();
+byId('rail-chats').onclick = () => {
+  room = 'channel';
+  field.value = '';
+  byId('shell').classList.remove('in-chat');
+  render();
+};
+byId('back').onclick = () => {
+  byId('shell').classList.remove('in-chat');
+  if (mobile.matches) byId('sidebar-title').focus({preventScroll:true});
+};
+byId('chat-search').oninput = renderList;
+byId('composer').onsubmit = async event => {
+  event.preventDefault();
+  const text = field.value.trim();
+  if (cloud.pending || !text || !isApproved(me()) || room === 'market' || (room === 'channel' && !canPost())) return;
+  const now = new Date();
+  const entry = {id:crypto.randomUUID(),from:account, text, time:now.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}),sentAt:now.getTime()};
+  if (room !== 'channel' && room !== 'group' && !isApproved(data.people[room])) return;
+  const messages = roomMessages();
+  if (!messages) return;
+  messages.push(entry);
+  if (!await save()) {
+    notify('Сообщение не сохранено. Текст остался в поле ввода.');
+    return;
+  }
+  field.value = '';
+  renderList();
+  renderRoom();
+  field.focus();
+};
+byId('message').onkeydown = event => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && !matchMedia('(pointer: coarse)').matches) {
+    event.preventDefault();
+    byId('composer').requestSubmit();
+  }
+};
+
+function publicName(person) {
+  return '@' + person.username;
+}
+async function startChat(id) {
+  if (account === id || !isApproved(data.people[id])) return;
+  const key = chatKey(id);
+  if (!Object.hasOwn(data.chats,key)) {
+    data.chats[key] = [];
+    if (!await save()) return;
+  }
+  dialog.close();
+  openRoom(id);
+}
+function profileRow(id, label) {
+  const button = makeButton('', () => showProfile(id), 'row');
+  const mark = element('span');
+  const copy = element('span','row-copy');
+  avatar(mark,id);
+  copy.append(element('strong','',data.people[id].name),element('small','',label));
+  button.append(mark,copy);
+  return button;
+}
+function showMembers() {
+  const host = openModal('Участники общего чата');
+  for (const [id, person] of Object.entries(data.people)) {
+    if (!isApproved(person) || (person.hiddenFromGroup && !canPost())) continue;
+    const label = publicName(person) + (person.hiddenFromGroup ? ' · Скрыт из списка' : '');
+    host.append(profileRow(id,label));
+  }
+  if (!host.childElementCount) host.append(element('p','','В открытом списке пока никого нет.'));
+}
+function showProfile(id) {
+  if (!isApproved(me())) return;
+  const person = data.people[id];
+  const host = openModal('Профиль');
+  const header = element('div','profile-header');
+  const mark = element('span');
+  avatar(mark,id);
+  const title = element('div');
+  title.append(element('h3','',person.name),element('p','',publicName(person)));
+  header.append(mark,title);
+  const facts = element('div','profile-facts');
+  facts.append(element('span','','ID ' + person.publicId),element('span','',person.banned ? 'Заблокирован' : roleName[person.role]));
+  host.append(header,facts);
+  if (person.bio) host.append(element('p','profile-bio',person.bio));
+  const controls = element('div','feature-actions');
+  if (id === account) controls.append(makeButton('Редактировать', showProfileEditor, 'action primary'),makeButton('Выйти',() => cloud.logout()));
+  else if (isApproved(person)) {
+    controls.append(makeButton('Написать', () => startChat(id), 'action primary'));
+    controls.append(makeButton('Подарок', () => showGiftCatalog(id)));
+  }
+  if (id === account && isOwner()) {
+    controls.append(makeButton('Управление ценами', () => {
+      dialog.close();
+      showMarket('prices');
+    }));
+  }
+  if (controls.childElementCount) host.append(controls);
+  const moderation = element('div','feature-actions moderation');
+  if (canPost() && isApproved(person)) moderation.append(makeButton(person.hiddenFromGroup ? 'Показать в списке' : 'Скрыть из списка', async () => {
+    person.hiddenFromGroup = !person.hiddenFromGroup;
+    if (!await save()) return;
+    render();
+    showProfile(id);
+  }));
+  const canBan = canPost() && id !== account && person.role !== 'owner' && (person.role !== 'admin' || me().role === 'owner');
+  if (canBan) moderation.append(makeButton(person.banned ? 'Разбанить' : 'Забанить', async () => {
+    if (!person.banned) return confirmBan(id);
+    person.banned = false;
+    if (!await save()) return;
+    render();
+    showProfile(id);
+  }));
+  if (moderation.childElementCount) host.append(moderation);
+  const collection = gifts.items.filter(item => item.holder === id);
+  if (collection.length) {
+    const title = element('h3','profile-gifts','Подарки · ' + collection.length);
+    const grid = element('div','gift-grid');
+    for (const item of collection) grid.append(giftCard(item,() => viewGift(item)));
+    host.append(title,grid);
+  }
+}
+function confirmBan(id) {
+  const person = data.people[id];
+  const host = openModal('Забанить аккаунт?');
+  host.append(element('p','',person.name + ' потеряет доступ к чатам и не сможет повторно подать заявку с этого аккаунта.'));
+  const actions = element('div','feature-actions');
+  actions.append(makeButton('Отмена', () => showProfile(id)),makeButton('Подтвердить бан', async () => {
+    person.banned = true;
+    if (!await save()) return;
+    render();
+    showProfile(id);
+  },'action danger'));
+  host.append(actions);
+}
+function formField(form, caption, fieldId, value, options = {}) {
+  const label = element('label','',caption);
+  label.htmlFor = fieldId;
+  const control = element(options.multiline ? 'textarea' : 'input');
+  control.id = fieldId;
+  control.value = value;
+  control.required = !options.optional;
+  if (options.max) control.maxLength = options.max;
+  if (options.numeric) control.inputMode = 'numeric';
+  if (!options.multiline) control.autocomplete = 'off';
+  form.append(label,control);
+  return control;
+}
+function usernameTaken(username, except) {
+  return Object.entries(data.people).some(([id, person]) => id !== except && person.username.normalize('NFC').toLowerCase() === username.toLowerCase());
+}
+function showProfileEditor() {
+  const person = me();
+  const host = openModal('Редактировать профиль');
+  const form = element('form');
+  const name = formField(form,'Имя','edit-name',person.name,{max:60});
+  const username = formField(form,'Юзернейм','edit-username',person.username);
+  username.autocapitalize = 'none';
+  username.spellcheck = false;
+  form.append(element('p','field-help',canPost() ? 'Поддерживаются кириллица и другие символы. Юзернейм должен быть уникальным.' : 'От 5 символов. Латинские буквы, цифры и точка.'));
+  const bio = formField(form,'О себе','edit-bio',person.bio,{multiline:true,optional:true,max:500});
+  const publicId = canPost() ? formField(form,'Публичный ID','edit-id',person.publicId,{numeric:true,max:16}) : null;
+  const feedback = element('p','form-error');
+  feedback.setAttribute('role','alert');
+  const submit = element('button','action primary','Сохранить');
+  submit.type = 'submit';
+  form.append(feedback,submit);
+  host.append(form);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const nextName = name.value.trim();
+    const nextUsername = username.value.trim().normalize('NFC');
+    const nextId = publicId ? Number(publicId.value.trim()) : person.publicId;
+    if (!nextName || !nextUsername) feedback.textContent = 'Укажите имя и юзернейм.';
+    else if (!canPost() && !memberUsername.test(nextUsername)) feedback.textContent = 'Введите от 5 символов: латинские буквы, цифры и точку.';
+    else if (usernameTaken(nextUsername,account)) feedback.textContent = 'Этот юзернейм уже занят.';
+    else if (publicId && (!/^[0-9]+$/.test(publicId.value.trim()) || !Number.isSafeInteger(nextId) || nextId < 1)) feedback.textContent = 'ID должен быть положительным целым числом.';
+    else if (publicId && me().role === 'admin' && (nextId < 100 || nextId > 999)) feedback.textContent = 'ID администратора должен быть от 100 до 999.';
+    else if (publicId && me().role === 'owner' && nextId > 99) feedback.textContent = 'ID владельца должен быть от 1 до 99.';
+    else if (Object.entries(data.people).some(([id, other]) => id !== account && other.publicId === nextId)) feedback.textContent = 'Этот ID уже занят.';
+    else {
+      Object.assign(person,{name:nextName,username:nextUsername,bio:bio.value.trim(),publicId:nextId});
+      if (!await save()) return;
+      render();
+      showProfile(account);
+      notify('Профиль сохранён');
+    }
+  };
+}
+function showGroupSettings() {
+  if (!canPost()) return;
+  const host = openModal('Настройки общего чата');
+  const form = element('form');
+  const name = formField(form,'Название','group-name',data.group.name,{max:60});
+  const description = formField(form,'Описание','group-description',data.group.description,{multiline:true,optional:true,max:500});
+  const submit = element('button','action primary','Сохранить');
+  submit.type = 'submit';
+  name.oninput = () => name.setCustomValidity('');
+  form.append(submit);
+  host.append(form);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (!name.value.trim()) {
+      name.setCustomValidity('Введите название чата.');
+      name.reportValidity();
+      return;
+    }
+    data.group.name = name.value.trim();
+    data.group.description = description.value.trim();
+    if (!await save()) return;
+    dialog.close();
+    render();
+    notify('Настройки сохранены');
+  };
+}
+
+const catalog = [
+  ['orbit','Орбита','Обычный',2000,0,0,0],['pixel','Пиксель','Необычный',3200,1,1,1],
+  ['pulse','Пульс','Редкий',4000,2,2,2],['wave','Волна','Редкий',6000,3,0,3],
+  ['neon','Неон','Редкий',8000,4,1,4],['nova','Нова','Эпический',10000,1,2,0],
+  ['eclipse','Затмение','Эпический',12000,0,1,1],['phantom','Фантом','Легендарный',40000,2,0,3],
+  ['crown','Корона','Легендарный',60000,3,2,4],['singular','Сингулярность','Уникальный',null,4,1,2]
+].map(([key,title,rarity,price,bg,character,color]) => ({key,title,rarity,price,bg,character,color,phone:key === 'orbit' ? 0 : 1}));
+const backgrounds = [
+  ['Космос','#17152e','#403276'],['Северное сияние','#122e32','#2c725a'],['Закат','#3d1839','#974d64'],
+  ['Глубина','#112540','#3b6a8f'],['После полуночи','#351740','#744b86']
+];
+const bodies = ['Робот','Кот','Космонавт'];
+const shades = [['Лайм','#d9fa82'],['Лаванда','#bd97ff'],['Коралл','#ff9b94'],['Лёд','#95eaff'],['Золото','#f7cc71']];
+const phones = ['Без телефона','Классика','Складной','Прозрачный'];
+let gifts = data.giftData;
+let marketTab = 'events';
+let displayRubles = false;
+const formatter = new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
+const kindFor = key => catalog.find(kind => kind.key === key);
+const isOwner = () => me().role === 'owner' && canPost();
+const giftPrice = kind => gifts.prices[kind.key] ?? kind.price;
+function priceText(kind) {
+  const price = giftPrice(kind);
+  if (price === null) return 'Цену задаёт владелец';
+  return displayRubles ? formatter.format(price / 4) + ' ₽' : formatter.format(price) + ' влияния';
+}
+function giftArtwork(item) {
+  const [,dark,light] = backgrounds[item.bg];
+  const [,shade] = shades[item.color];
+  const shape = [
+    '<rect x="57" y="46" width="72" height="55" rx="16"/><path d="M92 46V30m-7 0h14m-33 71-8 22h68l-9-22" fill="none" stroke-width="5"/>',
+    '<path d="M55 64V37l23 13h31l22-13v27c7 29-8 44-38 44S48 93 55 64Zm13 41-10 18h69l-11-18" />',
+    '<circle cx="93" cy="73" r="37"/><path d="M68 104l-11 20h71l-11-20"/><rect x="66" y="57" width="54" height="33" rx="13" fill="#26314a"/>'
+  ][item.character];
+  const handset = [
+    '',
+    '<rect x="117" y="79" width="24" height="42" rx="5" fill="#262b42" stroke="#fff"/><path d="M123 86h5" stroke="#fff"/>',
+    '<path d="m108 85 17-3 15 3v34l-15-3-17 3z" fill="#382943" stroke="#fff"/><path d="M125 83v33" stroke="#fff"/>',
+    '<rect x="119" y="78" width="24" height="43" rx="5" fill="#fff" fill-opacity=".29" stroke="#fff"/><circle cx="126" cy="87" r="2" fill="#fff"/>'
+  ][item.phone];
+  const art = element('div','gift-art');
+  art.style.background = 'linear-gradient(145deg,' + dark + ',' + light + ')';
+  art.style.color = shade;
+  art.innerHTML = '<svg viewBox="0 0 186 146" aria-hidden="true"><g fill="none" stroke="#fff" opacity=".19"><ellipse cx="93" cy="74" rx="77" ry="43" transform="rotate(-24 93 74)"/><circle cx="93" cy="74" r="61"/><path d="M22 30h12m-6-6v12m118 67h12m-6-6v12"/></g><ellipse cx="94" cy="126" rx="52" ry="9" fill="#0c1025" opacity=".45"/><g fill="currentColor" stroke="currentColor" stroke-linejoin="round">' + shape + '</g><g fill="' + (item.character === 2 ? '#f5f7fc' : '#242538') + '"><circle cx="81" cy="73" r="4"/><circle cx="105" cy="73" r="4"/></g><path d="M88 85q5 4 10 0" fill="none" stroke="#242538" stroke-linecap="round"/><g transform="rotate(12 128 105)">' + handset + '</g></svg>';
+  return art;
+}
+function currencyToggle(refresh) {
+  return makeButton(displayRubles ? 'В влияниях' : 'В рублях', () => {
+    displayRubles = !displayRubles;
+    refresh();
+  });
+}
+function giftCard(item, action) {
+  const kind = item.key ? item : kindFor(item.kind);
+  const card = makeButton('', action, 'gift-card');
+  card.append(giftArtwork(item),element('small','',kind.rarity),element('strong','',kind.title),
+    element('span','',item.serial ? 'NFT #' + item.serial : priceText(kind)));
+  return card;
+}
+function viewGift(item, recipient) {
+  const isCopy = Boolean(item.serial);
+  const kind = isCopy ? kindFor(item.kind) : item;
+  const host = openModal(kind.title);
+  host.append(giftArtwork(item),element('p','','Редкость: ' + kind.rarity),element('p','','Цена: ' + priceText(kind)));
+  if (isCopy) {
+    const owner = data.people[item.holder];
+    const maker = data.people[item.createdBy];
+    host.append(element('p','','NFT #' + item.serial + ' · Создал: ' + maker.name + ' · Владелец: ' + (owner ? owner.name : 'Ожидает передачи')));
+  }
+  const actions = element('div','feature-actions');
+  actions.append(currencyToggle(() => viewGift(item, recipient)));
+  const recipientReady = isApproved(data.people[recipient]);
+  if (!isCopy && canPost()) actions.append(makeButton(recipientReady ? 'Собрать и подарить' : 'Собрать подарок', () => showStudio(recipient,item.key),'action primary'));
+  if (isCopy && canPost() && item.createdBy === account && !item.holder && !item.event) {
+    actions.append(makeButton('Передать подарок',() => giftFromStock(item),'action primary'));
+  }
+  if (!isCopy && isOwner()) actions.append(makeButton('Изменить цену', () => editPrice(kind,() => viewGift(item,recipient))));
+  host.append(actions);
+}
+function findGiftRecipient(value) {
+  const text = value.trim();
+  if (!/^[0-9]+$/.test(text)) return null;
+  const publicId = Number(text);
+  if (!Number.isSafeInteger(publicId) || publicId < 1) return null;
+  return Object.entries(data.people).find(([,person]) => person.publicId === publicId && isApproved(person)) ?? null;
+}
+function recipientInput(form, id, presetAccount, optional = false) {
+  const input = formField(form,'ID получателя',id,'',{numeric:true,optional,max:16});
+  const self = makeButton('Себе', () => {
+    input.value = String(me().publicId);
+    refresh();
+  });
+  const result = element('p','field-help');
+  result.id = id + '-result';
+  result.setAttribute('role','status');
+  input.setAttribute('aria-describedby',result.id);
+  input.placeholder = optional ? 'Оставить пустым для запаса' : 'Введите числовой ID';
+  const preset = data.people[presetAccount];
+  if (isApproved(preset)) input.value = String(preset.publicId);
+  form.append(self,result);
+  input.addEventListener('input',refresh);
+  refresh();
+  function refresh() {
+    const recipient = findGiftRecipient(input.value);
+    const invalid = input.value.trim() && !recipient;
+    const message = 'Активный участник с таким ID не найден.';
+    input.setCustomValidity(invalid ? message : '');
+    if (recipient) {
+      const [accountId,person] = recipient;
+      result.textContent = person.name + ' · ' + publicName(person) + ' · ID ' + person.publicId + (accountId === account ? ' · Это вы' : '');
+    } else result.textContent = invalid ? message : (optional ? 'Без получателя подарок останется в запасе.' : 'ID указан в профиле участника.');
+  }
+  return input;
+}
+function giftFromStock(item) {
+  if (!canPost() || item.createdBy !== account || item.holder || item.event) return;
+  const host = openModal('Кому передать подарок?');
+  const form = element('form');
+  const target = recipientInput(form,'stock-recipient');
+  const submit = element('button','action primary','Передать');
+  submit.type = 'submit';
+  form.append(submit);
+  host.append(form);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const recipient = findGiftRecipient(target.value);
+    if (!canPost() || item.createdBy !== account || item.holder || item.event || !recipient) return;
+    item.holder = recipient[0];
+    if (!await save()) return;
+    if (room === 'market') renderMarket();
+    showProfile(item.holder);
+    notify('Подарок передан');
+  };
+}
+function parseGiftPrice(input, unit) {
+  const text = input.trim().replace(/[   ]/g,'');
+  if (unit === 'influence') {
+    if (!/^[0-9]+$/.test(text)) return null;
+    const value = Number(text);
+    return Number.isSafeInteger(value) && value > 0 ? value : null;
+  }
+  const parts = /^([0-9]+)(?:[.,]([0-9]{1,2}))?$/.exec(text);
+  if (!parts) return null;
+  const cents = (parts[2] ?? '').padEnd(2,'0');
+  if (!['00','25','50','75'].includes(cents)) return null;
+  const value = Number(parts[1]) * 4 + Number(cents) / 25;
+  return Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+function editPrice(kind, onSaved = () => dialog.close()) {
+  if (!isOwner()) return;
+  const host = openModal('Цена · ' + kind.title);
+  const form = element('form');
+  const unit = picker(form,'gift-price-unit','Валюта',[
+    ['rubles','Рубли'],['influence','Влияние']
+  ]);
+  let lastUnit = displayRubles ? 'rubles' : 'influence';
+  unit.value = lastUnit;
+  const current = giftPrice(kind);
+  const amount = formField(form,'Сумма','gift-price','',{numeric:true});
+  amount.setAttribute('aria-describedby','gift-price-preview');
+  const preview = element('p','field-help');
+  preview.id = 'gift-price-preview';
+  preview.setAttribute('role','status');
+  const submit = element('button','action primary','Сохранить цену');
+  submit.type = 'submit';
+  form.append(preview,submit);
+  host.append(form);
+  function showAmount(value) {
+    amount.value = value === null ? '' : String(unit.value === 'rubles' ? value / 4 : value);
+  }
+  function refresh() {
+    amount.inputMode = unit.value === 'rubles' ? 'decimal' : 'numeric';
+    amount.setCustomValidity('');
+    const value = parseGiftPrice(amount.value,unit.value);
+    const help = unit.value === 'rubles' ? 'Шаг цены 0,25 ₽.' : 'Введите целое число влияний.';
+    preview.textContent = value === null ? help + ' 1 влияние = 0,25 ₽' :
+      formatter.format(value) + ' влияния = ' + formatter.format(value / 4) + ' ₽';
+  }
+  showAmount(current);
+  refresh();
+  amount.addEventListener('input',refresh);
+  unit.onchange = () => {
+    const value = parseGiftPrice(amount.value,lastUnit);
+    if (value !== null) showAmount(value);
+    lastUnit = unit.value;
+    refresh();
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (!isOwner()) return;
+    const value = parseGiftPrice(amount.value,unit.value);
+    if (value === null) {
+      amount.setCustomValidity(unit.value === 'rubles' ? 'Введите положительную сумму с шагом 0,25 ₽.' : 'Введите положительное целое число.');
+      amount.reportValidity();
+      return;
+    }
+    const previous = gifts.prices[kind.key];
+    gifts.prices[kind.key] = value;
+    if (!await save()) {
+      if (previous === undefined) delete gifts.prices[kind.key];
+      else gifts.prices[kind.key] = previous;
+      preview.textContent = 'Цена не сохранена. Проверьте доступ к хранилищу браузера и попробуйте снова.';
+      return;
+    }
+    if (room === 'market') renderMarket();
+    onSaved();
+    notify('Цена сохранена');
+  };
+}
+function pricePanel() {
+  const panel = element('div','price-panel');
+  panel.append(element('p','field-help','Настройте цены каталога. 1 влияние = 0,25 ₽.'));
+  for (const kind of catalog) {
+    const row = element('div','price-row');
+    const info = element('div');
+    const price = giftPrice(kind);
+    info.append(element('strong','',kind.title),element('small','',price === null ? 'Цена не задана' :
+      formatter.format(price) + ' влияния · ' + formatter.format(price / 4) + ' ₽'));
+    const edit = makeButton('Изменить цену',() => editPrice(kind));
+    edit.setAttribute('aria-label','Изменить цену: ' + kind.title);
+    row.append(info,edit);
+    panel.append(row);
+  }
+  return panel;
+}
+
+function picker(form, id, label, values) {
+  const caption = element('label','',label);
+  caption.htmlFor = id;
+  const select = element('select');
+  select.id = id;
+  for (const [value,name] of values) {
+    const option = element('option','',name);
+    option.value = value;
+    select.append(option);
+  }
+  form.append(caption,select);
+  return select;
+}
+const indexed = names => names.map((name,index) => [index,name]);
+function showGiftCatalog(recipient) {
+  const host = openModal('Подарок для ' + data.people[recipient].name);
+  host.append(currencyToggle(() => showGiftCatalog(recipient)),catalogGrid(recipient));
+}
+function catalogGrid(recipient) {
+  const grid = element('div','gift-grid');
+  for (const kind of catalog) grid.append(giftCard(kind,() => viewGift(kind,recipient)));
+  return grid;
+}
+function showStudio(recipient, initialKind = catalog[0].key) {
+  if (!canPost()) return;
+  const host = openModal('Конструктор подарков');
+  const preview = element('div','studio-preview');
+  const form = element('form');
+  const kind = picker(form,'studio-kind','Вид',catalog.map(item => [item.key,item.title]));
+  const bg = picker(form,'studio-bg','Фон',indexed(backgrounds.map(item => item[0])));
+  const character = picker(form,'studio-character','Персонаж',indexed(bodies));
+  const color = picker(form,'studio-color','Цвет персонажа',indexed(shades.map(item => item[0])));
+  const phone = picker(form,'studio-phone','Телефон',indexed(phones));
+  const target = recipientInput(form,'studio-target',recipient,true);
+  kind.value = initialKind;
+  const nextId = element('p','field-help','Серийный ID: #' + gifts.nextSerial);
+  const submit = element('button','action primary','Выпустить NFT');
+  submit.type = 'submit';
+  form.append(nextId,submit);
+  host.append(preview,form);
+  function config() {
+    return {kind:kind.value,bg:Number(bg.value),character:Number(character.value),color:Number(color.value),phone:Number(phone.value)};
+  }
+  function refresh() { preview.replaceChildren(giftArtwork(config())); }
+  function preset() {
+    const template = kindFor(kind.value);
+    bg.value = template.bg;
+    character.value = template.character;
+    color.value = template.color;
+    phone.value = template.phone;
+    refresh();
+  }
+  kind.onchange = preset;
+  for (const control of [bg,character,color,phone]) control.onchange = refresh;
+  preset();
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const selection = findGiftRecipient(target.value);
+    if (!canPost() || (target.value.trim() && !selection)) return;
+    const item = {...config(),serial:gifts.nextSerial++,createdBy:account,holder:selection?.[0] ?? null};
+    gifts.items.push(item);
+    if (!await save()) return;
+    if (room === 'market') renderMarket();
+    if (item.holder) showProfile(item.holder);
+    else viewGift(item);
+    notify(item.holder ? 'Подарок передан' : 'Подарок выпущен');
+  };
+}
+function showMarket(tab = 'events') {
+  room = 'market';
+  marketTab = typeof tab === 'string' ? tab : 'events';
+  byId('shell').classList.add('in-chat');
+  render();
+  if (mobile.matches) byId('room-title').focus({preventScroll:true});
+}
+function renderMarket() {
+  avatar(byId('room-avatar'),'channel');
+  byId('room-avatar').disabled = true;
+  byId('room-avatar').setAttribute('aria-label','Раздел подарков');
+  byId('room-title').textContent = 'Подарки и розыгрыши';
+  byId('room-subtitle').textContent = 'Коллекция ОНЭ';
+  for (const id of ['composer','readonly','required','members']) byId(id).hidden = true;
+  const area = byId('thread-inner');
+  const nav = element('div','feature-actions market-tabs');
+  for (const [key,label] of [['events','Розыгрыши'],['catalog','Каталог'],['studio','Конструктор'],['prices','Цены']]) {
+    if (key === 'studio' && !canPost() || key === 'prices' && !isOwner()) continue;
+    const button = makeButton(label, () => {marketTab = key; renderMarket();},marketTab === key ? 'action primary' : 'action');
+    button.setAttribute('aria-pressed',String(marketTab === key));
+    nav.append(button);
+  }
+  area.replaceChildren(nav);
+  if (marketTab === 'prices' && isOwner()) {
+    area.append(pricePanel());
+  } else if (marketTab === 'catalog') {
+    if (isOwner()) area.append(makeButton('Управление ценами',() => {
+      marketTab = 'prices';
+      renderMarket();
+    }));
+    area.append(currencyToggle(renderMarket),catalogGrid());
+  } else if (marketTab === 'studio' && canPost()) {
+    area.append(makeButton('Собрать NFT',() => showStudio(),'action primary'));
+    const inventory = element('div','gift-grid');
+    for (const item of gifts.items.filter(copy => copy.createdBy === account && !copy.holder && !copy.event)) {
+      inventory.append(giftCard(item,() => viewGift(item)));
+    }
+    area.append(inventory);
+  } else {
+    if (canPost()) area.append(makeButton('Создать розыгрыш',showEventEditor,'action primary'));
+    if (!gifts.events.length) area.append(element('p','empty','Розыгрышей пока нет.'));
+    for (const raffle of gifts.events) area.append(eventCard(raffle));
+  }
+  thread.scrollTop = 0;
+}
+function eventCard(raffle) {
+  const item = gifts.items.find(copy => copy.serial === raffle.serial);
+  const kind = kindFor(item.kind);
+  const card = element('article','event-card giveaway-card');
+  card.append(giftCard(item,() => viewGift(item)));
+  const text = element('div','event-info');
+  text.append(element('h3','',raffle.title),element('p','',kind.title + ' · ' + data.people[raffle.creator].name));
+  const winner = data.people[raffle.winner];
+  const approvedEntries = raffle.entries.filter(id => isApproved(data.people[id]));
+  const status = raffle.state === 'sent' ? 'Подарок получен: ' + winner.name :
+    raffle.state === 'pending' ? 'Ждёт подтверждения: ' + winner.name :
+    'Участников: ' + approvedEntries.length;
+  text.append(element('p','',status));
+  const actions = element('div','feature-actions');
+  if (raffle.state === 'open' && account !== raffle.creator) {
+    const entered = raffle.entries.includes(account);
+    actions.append(makeButton(entered ? 'Отменить участие' : 'Участвовать', async () => {
+      if (!isApproved(me()) || raffle.state !== 'open') return;
+      raffle.entries = entered ? raffle.entries.filter(id => id !== account) : [...raffle.entries,account];
+      if (!await save()) return;
+      renderMarket();
+    },entered ? 'action' : 'action primary'));
+  }
+  if (canPost() && account === raffle.creator && raffle.state === 'open') {
+    const finish = makeButton('Завершить и выбрать победителя',async () => {
+      const available = raffle.entries.filter(id => isApproved(data.people[id]));
+      if (account !== raffle.creator || !canPost() || raffle.state !== 'open' || !available.length) return;
+      raffle.winner = available[Math.floor(Math.random() * available.length)];
+      raffle.state = 'pending';
+      if (!await save()) return;
+      renderMarket();
+      confirmTransfer(raffle);
+    });
+    finish.disabled = !approvedEntries.length;
+    actions.append(finish);
+  }
+  if (canPost() && account === raffle.creator && raffle.state === 'pending') actions.append(makeButton('Подтвердить передачу',() => confirmTransfer(raffle),'action primary'));
+  if (actions.childElementCount) text.append(actions);
+  card.append(text);
+  return card;
+}
+function confirmTransfer(raffle) {
+  if (!canPost() || account !== raffle.creator || raffle.state !== 'pending') return;
+  const item = gifts.items.find(copy => copy.serial === raffle.serial);
+  const winner = data.people[raffle.winner];
+  const host = openModal('Передать приз?');
+  host.append(element('p','',kindFor(item.kind).title + ' #' + item.serial + ' → ' + winner.name));
+  const actions = element('div','feature-actions');
+  const send = makeButton('Передать подарок',async () => {
+    if (!canPost() || account !== raffle.creator || raffle.state !== 'pending' || item.event !== raffle.id || item.holder || !isApproved(winner)) return;
+    item.holder = raffle.winner;
+    raffle.state = 'sent';
+    if (!await save()) return;
+    dialog.close();
+    renderMarket();
+    notify('Приз появился в профиле победителя');
+  },'action primary');
+  send.disabled = !isApproved(winner);
+  if (send.disabled) {
+    host.append(element('p','','Победитель сейчас заблокирован. Можно выбрать заново из активных участников.'));
+    const redraw = makeButton('Выбрать заново',async () => {
+      if (account !== raffle.creator || !canPost() || raffle.state !== 'pending' || isApproved(winner)) return;
+      const available = raffle.entries.filter(id => isApproved(data.people[id]));
+      if (!available.length) return;
+      raffle.winner = available[Math.floor(Math.random() * available.length)];
+      if (!await save()) return;
+      renderMarket();
+      confirmTransfer(raffle);
+    });
+    redraw.disabled = !raffle.entries.some(id => isApproved(data.people[id]));
+    actions.append(redraw);
+  }
+  actions.append(makeButton('Позже',() => dialog.close()),send);
+  host.append(actions);
+}
+function showEventEditor() {
+  if (!canPost()) return;
+  const host = openModal('Новый розыгрыш');
+  const available = gifts.items.filter(item => item.createdBy === account && !item.holder && !item.event);
+  if (!available.length) {
+    host.append(element('p','','Соберите подарок и оставьте его в запасе, чтобы назначить приз.'));
+    host.append(makeButton('В конструктор',() => showStudio(),'action primary'));
+    return;
+  }
+  const form = element('form');
+  const title = formField(form,'Название розыгрыша','raffle-name','',{max:100});
+  const prize = picker(form,'raffle-item','Приз',available.map(item => [item.serial,kindFor(item.kind).title + ' #' + item.serial]));
+  const submit = element('button','action primary','Открыть розыгрыш');
+  submit.type = 'submit';
+  form.append(submit);
+  host.append(form);
+  title.oninput = () => title.setCustomValidity('');
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (!canPost()) return;
+    if (!title.value.trim()) {
+      title.setCustomValidity('Введите название розыгрыша.');
+      title.reportValidity();
+      return;
+    }
+    const item = available.find(copy => copy.serial === Number(prize.value));
+    if (!item || item.createdBy !== account || item.holder || item.event) return;
+    const id = gifts.nextEvent++;
+    gifts.events.push({id,title:title.value.trim(),serial:item.serial,creator:account,entries:[],winner:null,state:'open'});
+    item.event = id;
+    if (!await save()) return;
+    dialog.close();
+    renderMarket();
+  };
+}
+
+let cloud;
+dialog.addEventListener('close',() => cloud?.refresh());
+let accessMessage = 'Подключение к Firebase…';
+function showAccess() {
+  const host = byId('gate-card');
+  host.replaceChildren(element('div','eyebrow','ОНЭ Чат'),element('h2','','Закрытый мессенджер'),element('p','',accessMessage));
+  if (cloud && !account) host.append(makeButton('Войти через Google', async () => {
+    try { await cloud.login(); }
+    catch (error) { notify(error.code === 'auth/unauthorized-domain' ? 'Этот адрес ещё не добавлен в Firebase Authentication.' : 'Не удалось войти через Google.'); }
+  },'action primary'));
+  if (cloud && account) host.append(makeButton('Выйти', () => cloud.logout()));
+}
+async function connect() {
+  render();
+  try {
+    cloud = await connectChat((next,uid,status) => {
+      if (account !== uid || !isApproved(next.people[uid])) {
+        dialog.close();
+      }
+      if (account !== uid) {
+        room = 'channel';
+        field.value = '';
+      }
+      account = uid;
+      data = next;
+      gifts = data.giftData;
+      accessMessage = status;
+      if (room !== 'channel' && room !== 'group' && room !== 'market' && !data.people[room]) room = 'channel';
+      render();
+    },() => dialog.open);
+    render();
+  } catch (error) {
+    accessMessage = error.message === 'missing-config'
+      ? 'Подключение ещё не настроено. Добавьте конфигурацию веб-приложения Firebase.'
+      : 'Firebase недоступен. Проверьте подключение и перезагрузите страницу.';
+    render();
+  }
+}
+connect();
+</script>
+</body>
+</html>
