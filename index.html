@@ -415,8 +415,8 @@ dialog::backdrop {background:#17233374}
 </style>
 </head>
 <body>
-<div class="shell" id="shell">
-  <aside class="sidebar" id="sidebar" aria-label="Список чатов">
+<div class="shell access" id="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Список чатов" hidden>
     <div class="side-top">
       <div class="side-title"><span class="chat-brand" id="chat-brand" aria-hidden="true"></span><h1 id="sidebar-title" tabindex="-1">Чаты</h1><button class="round" id="chat-admin" aria-label="Заявки и роли" title="Заявки и роли"></button><button class="round" id="new-chat" aria-label="Новый чат" title="Новый чат"></button></div>
       <label class="search"><span id="search-icon"></span><span class="sr">Поиск по чатам</span><input id="chat-search" type="search" placeholder="Поиск по чатам" autocomplete="off"></label>
@@ -433,12 +433,12 @@ dialog::backdrop {background:#17233374}
     </div>
     <div class="side-footer"><button class="role-button" id="role-button"></button></div>
   </aside>
-  <main class="main" id="main">
+  <main class="main" id="main" hidden>
     <header class="topbar"><div class="chat-heading"><button class="round back" id="back" aria-label="Назад к чатам"></button><button type="button" class="avatar profile-trigger" id="room-avatar"></button><div><h2 id="room-title" tabindex="-1"></h2><small id="room-subtitle"></small></div></div><button type="button" class="action room-tool" id="members" hidden></button><button type="button" class="action room-settings" id="room-settings" aria-label="Настройки общего чата" title="Настройки общего чата" hidden></button><div class="required" id="required"><span id="lock-icon"></span>Обязательный канал</div></header>
     <section class="thread" id="thread" aria-label="Переписка"><div class="thread-inner" id="thread-inner"></div></section>
     <footer class="footer"><div class="footer-note" id="readonly"></div><form id="composer"><label class="sr" for="message">Сообщение</label><textarea id="message" rows="1" maxlength="2000" required></textarea><button class="action primary" id="send" type="submit"></button></form></footer>
   </main>
-  <section class="applicant" id="gate" hidden aria-label="Вход в ОНЭ">
+  <section class="applicant" id="gate" aria-label="Вход в ОНЭ">
     <div class="access-layout">
       <aside class="access-intro">
         <div class="access-brand"><span class="access-logomark" id="access-logo" aria-hidden="true"></span>ОНЭ Чат</div>
@@ -450,12 +450,89 @@ dialog::backdrop {background:#17233374}
           </ul>
         </div>
       </aside>
-      <div class="gate-card" id="gate-card"></div>
+      <div class="gate-card" id="gate-card">
+        <h2 class="access-title">Открываем ОНЭ</h2>
+        <p class="access-note" id="initial-load-message" role="status">Подключение к Firebase…</p>
+        <div class="access-progress" role="progressbar" aria-label="Загрузка профиля"></div>
+      </div>
     </div>
   </section>
 </div>
 <dialog id="dialog" aria-labelledby="modal-heading"><div class="dialog-title"><h2 id="modal-heading"></h2><button class="round" id="close" aria-label="Закрыть"></button></div><div class="dialog-content" id="modal-content"></div></dialog>
 <div id="toast" class="toast" role="status" hidden></div>
+<script>
+'use strict';
+function createAccessGame() {
+  const element = (tag,className,text = '') => {
+    const node = document.createElement(tag);
+    node.className = className;
+    node.textContent = text;
+    return node;
+  };
+  const makeButton = (text,action,className) => {
+    const button = element('button',className,text);
+    button.type = 'button';
+    button.addEventListener('click',action);
+    return button;
+  };
+  const box = element('section','waiting-game');
+  const label = element('p','','Поймай свет · 15 секунд');
+  label.setAttribute('role','status');
+  const grid = element('div','waiting-grid');
+  const tiles = [];
+  let active = -1;
+  let points = 0;
+  let timer = null;
+  let deadline = 0;
+  const start = makeButton('Играть',() => {
+    points = 0;
+    deadline = Date.now()+15000;
+    start.disabled = true;
+    move();
+    tick();
+    timer = setInterval(tick,250);
+  },'action');
+  function move() {
+    active = (active + 1 + Math.floor(Math.random()*8)) % 9;
+    for (const [index,tile] of tiles.entries()) {
+      tile.textContent = index === active ? '●' : '·';
+      tile.disabled = index !== active;
+      tile.setAttribute('aria-label',index === active ? 'Поймать свет' : 'Пустая клетка');
+    }
+    tiles[active].focus({preventScroll:true});
+  }
+  function tick() {
+    const seconds = Math.max(0,Math.ceil((deadline-Date.now())/1000));
+    label.textContent = seconds ? 'Очки: '+points+' · '+seconds+' с' : 'Раунд окончен · очки: '+points;
+    if (seconds) return;
+    clearInterval(timer);
+    timer = null;
+    active = -1;
+    for (const tile of tiles) {
+      tile.textContent = '·';
+      tile.disabled = true;
+      tile.setAttribute('aria-label','Пустая клетка');
+    }
+    start.disabled = false;
+    start.focus({preventScroll:true});
+  }
+  for (let index=0; index<9; index++) {
+    const tile = makeButton('·',() => {
+      if (index !== active || Date.now() >= deadline) return;
+      points++;
+      move();
+      tick();
+    },'waiting-tile');
+    tile.disabled = true;
+    tiles.push(tile);
+  }
+  grid.append(...tiles);
+  box.append(label,grid,start);
+  return {box,stop:() => clearInterval(timer)};
+}
+const startupGame = createAccessGame();
+document.getElementById('gate-card').append(startupGame.box);
+</script>
 <script type="module">
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
@@ -1344,68 +1421,16 @@ function showAdmin() {
   }
   host.append(moderation);
 }
-let waitingGame;
+let waitingGame = startupGame.stop;
 let shownGate;
 function stopWaitingGame() {
   waitingGame?.();
   waitingGame = null;
 }
 function makeWaitingGame() {
-  const box = element('section','waiting-game');
-  const label = element('p','','Поймай свет · 15 секунд');
-  label.setAttribute('role','status');
-  const grid = element('div','waiting-grid');
-  const tiles = [];
-  let active = -1;
-  let points = 0;
-  let timer = null;
-  let deadline = 0;
-  const start = makeButton('Играть',() => {
-    points = 0;
-    deadline = Date.now()+15000;
-    start.disabled = true;
-    move();
-    tick();
-    timer = setInterval(tick,250);
-  },'action');
-  function move() {
-    active = (active + 1 + Math.floor(Math.random()*8)) % 9;
-    for (const [index,tile] of tiles.entries()) {
-      tile.textContent = index === active ? '●' : '·';
-      tile.disabled = index !== active;
-      tile.setAttribute('aria-label',index === active ? 'Поймать свет' : 'Пустая клетка');
-    }
-    tiles[active].focus({preventScroll:true});
-  }
-  function tick() {
-    const seconds = Math.max(0,Math.ceil((deadline-Date.now())/1000));
-    label.textContent = seconds ? 'Очки: '+points+' · '+seconds+' с' : 'Раунд окончен · очки: '+points;
-    if (seconds) return;
-    clearInterval(timer);
-    timer = null;
-    active = -1;
-    for (const tile of tiles) {
-      tile.textContent = '·';
-      tile.disabled = true;
-      tile.setAttribute('aria-label','Пустая клетка');
-    }
-    start.disabled = false;
-    start.focus({preventScroll:true});
-  }
-  for (let index=0; index<9; index++) {
-    const tile = makeButton('·',() => {
-      if (index !== active || Date.now() >= deadline) return;
-      points++;
-      move();
-      tick();
-    },'waiting-tile');
-    tile.disabled = true;
-    tiles.push(tile);
-  }
-  grid.append(...tiles);
-  box.append(label,grid,start);
-  waitingGame = () => clearInterval(timer);
-  return box;
+  const game = createAccessGame();
+  waitingGame = game.stop;
+  return game.box;
 }
 function renderGate() {
   const host = byId('gate-card');
@@ -1617,6 +1642,11 @@ function showBadgeEditor(id) {
     if (text.value.trim()) applyBadge({text:text.value.trim(),icon:icon.value,color:color.value});
   };
 }
+function canEditOtherProfile(id) {
+  const person = data.people[id];
+  return Boolean(id !== account && person && canPost() && person.role !== 'owner'
+    && (isOwner() || person.role !== 'admin'));
+}
 function showProfile(id) {
   if (!isApproved(me())) return;
   const person = data.people[id];
@@ -1635,11 +1665,12 @@ function showProfile(id) {
   if (id !== account) appendApplicationEmail(host,id);
   if (person.bio) host.append(element('p','profile-bio',person.bio));
   const controls = element('div','feature-actions');
-  if (id === account) controls.append(makeButton('Редактировать', showProfileEditor, 'action primary'),makeButton('Выйти',() => cloud.logout()));
+  if (id === account) controls.append(makeButton('Редактировать', () => showProfileEditor(), 'action primary'),makeButton('Выйти',() => cloud.logout()));
   else if (isApproved(person)) {
     controls.append(makeButton('Написать', () => startChat(id), 'action primary'));
     controls.append(makeButton('Подарок', () => showGiftCatalog(id)));
   }
+  if (canEditOtherProfile(id)) controls.append(makeButton('Редактировать профиль',() => showProfileEditor(id)));
   if (id === account && cloud?.canLinkPassword) controls.append(makeButton('Добавить вход по паролю',showPasswordSettings));
   if (id === account && isOwner()) {
     controls.append(makeButton('Управление ценами', () => {
@@ -1708,17 +1739,21 @@ function formField(form, caption, fieldId, value, options = {}) {
 function usernameTaken(username, except) {
   return Object.entries(data.people).some(([id, person]) => id !== except && person.username.normalize('NFC').toLowerCase() === username.toLowerCase());
 }
-function showProfileEditor() {
-  const person = me();
+function showProfileEditor(id = account) {
+  const ownProfile = id === account;
+  if (!isApproved(me()) || (!ownProfile && !canEditOtherProfile(id))) return;
+  const person = data.people[id];
+  const staffProfile = ['admin','owner'].includes(person.role);
   const host = openModal('Редактировать профиль');
+  if (!ownProfile) host.append(element('p','','Профиль: '+person.name));
   const form = element('form');
-  const name = formField(form,'Имя','edit-name',person.name,{max:canPost() ? 60 : undefined});
+  const name = formField(form,'Имя','edit-name',person.name,{max:staffProfile ? 60 : undefined});
   const username = formField(form,'Юзернейм','edit-username',person.username);
   username.autocapitalize = 'none';
   username.spellcheck = false;
-  form.append(element('p','field-help',canPost() ? 'Поддерживаются кириллица и другие символы. Юзернейм должен быть уникальным.' : 'Имя до 13 символов. Юзернейм — от 5 до 13 латинских букв, цифр или точек.'));
+  form.append(element('p','field-help',staffProfile ? 'Поддерживаются кириллица и другие символы. Юзернейм должен быть уникальным.' : 'Имя до 13 символов. Юзернейм — от 5 до 13 латинских букв, цифр или точек.'));
   const bio = formField(form,'О себе','edit-bio',person.bio,{multiline:true,optional:true,max:500});
-  const publicId = canPost() ? formField(form,'Публичный ID','edit-id',person.publicId,{numeric:true,max:16}) : null;
+  const publicId = ownProfile && staffProfile ? formField(form,'Публичный ID','edit-id',person.publicId,{numeric:true,max:16}) : null;
   const feedback = element('p','form-error');
   feedback.setAttribute('role','alert');
   const submit = element('button','action primary','Сохранить');
@@ -1727,22 +1762,23 @@ function showProfileEditor() {
   host.append(form);
   form.onsubmit = async event => {
     event.preventDefault();
+    if (!isApproved(me()) || (!ownProfile && !canEditOtherProfile(id))) return;
     const nextName = name.value.trim();
     const nextUsername = username.value.trim().normalize('NFC');
     const nextId = publicId ? Number(publicId.value.trim()) : person.publicId;
     if (!nextName || !nextUsername) feedback.textContent = 'Укажите имя и юзернейм.';
-    else if (nextName !== person.name && (reservedName(nextName) || (!canPost() && !allowedMemberName(nextName)))) feedback.textContent = canPost() ? 'Имя «Участник» зарезервировано.' : nameError;
-    else if (!canPost() && nextUsername !== person.username && !memberUsername.test(nextUsername)) feedback.textContent = usernameError;
-    else if (usernameTaken(nextUsername,account)) feedback.textContent = 'Этот юзернейм уже занят.';
+    else if (nextName !== person.name && (reservedName(nextName) || (!staffProfile && !allowedMemberName(nextName)))) feedback.textContent = staffProfile ? 'Имя «Участник» зарезервировано.' : nameError;
+    else if (!staffProfile && nextUsername !== person.username && !memberUsername.test(nextUsername)) feedback.textContent = usernameError;
+    else if (nextUsername !== person.username && usernameTaken(nextUsername,id)) feedback.textContent = 'Этот юзернейм уже занят.';
     else if (publicId && (!/^[0-9]+$/.test(publicId.value.trim()) || !Number.isSafeInteger(nextId) || nextId < 1)) feedback.textContent = 'ID должен быть положительным целым числом.';
     else if (publicId && me().role === 'admin' && (nextId < 100 || nextId > 999)) feedback.textContent = 'ID администратора должен быть от 100 до 999.';
     else if (publicId && me().role === 'owner' && nextId > 99) feedback.textContent = 'ID владельца должен быть от 1 до 99.';
-    else if (Object.entries(data.people).some(([id, other]) => id !== account && other.publicId === nextId)) feedback.textContent = 'Этот ID уже занят.';
+    else if (publicId && Object.entries(data.people).some(([otherId, other]) => otherId !== id && other.publicId === nextId)) feedback.textContent = 'Этот ID уже занят.';
     else {
       Object.assign(person,{name:nextName,username:nextUsername,bio:bio.value.trim(),publicId:nextId});
       if (!await save()) return;
       render();
-      showProfile(account);
+      showProfile(id);
       notify('Профиль сохранён');
     }
   };
@@ -2357,22 +2393,41 @@ function refreshAfterEmailLink() {
 }
 window.addEventListener('focus',refreshAfterEmailLink);
 document.addEventListener('visibilitychange',refreshAfterEmailLink);
+async function withSignInGame(host,signIn) {
+  const game = makeWaitingGame();
+  host.append(game);
+  try { return await signIn(); }
+  finally {
+    if (game.parentElement === host && !byId('initial-load-message')) {
+      stopWaitingGame();
+      game.remove();
+    }
+  }
+}
 function showAccess() {
+  const host = byId('gate-card');
+  if (accessStep === 'loading-profile') {
+    const currentMessage = byId('initial-load-message');
+    if (currentMessage) {
+      currentMessage.textContent = accessMessage;
+      return;
+    }
+    const note = element('p','access-note',accessMessage);
+    note.id = 'initial-load-message';
+    note.setAttribute('role','status');
+    const progress = element('div','access-progress');
+    progress.setAttribute('role','progressbar');
+    progress.setAttribute('aria-label','Загрузка профиля');
+    const game = host.querySelector('.waiting-game') || makeWaitingGame();
+    host.replaceChildren(element('h2','access-title','Открываем ОНЭ'),note,progress,game);
+    return;
+  }
   stopWaitingGame();
   shownGate = null;
-  const host = byId('gate-card');
   if (cloud && !account && host.querySelector('[data-access-mode]')?.dataset.accessMode === accessMode) return;
   const verify = accessStep === 'verify-email';
   if (verify && verificationUI?.host === host && host.contains(verificationUI.check)) return;
   verificationUI = undefined;
-  if (accessStep === 'loading-profile') {
-    host.replaceChildren(element('h2','access-title','Открываем ОНЭ'),element('p','access-note',accessMessage));
-    const progress = element('div','access-progress');
-    progress.setAttribute('role','progressbar');
-    progress.setAttribute('aria-label','Загрузка профиля');
-    host.append(progress);
-    return;
-  }
   const reset = accessMode === 'reset';
   const register = accessMode === 'register';
   const title = verify ? 'Подтвердите почту' : accessStep === 'choose-profile' ? 'Создайте профиль' : account ? 'Ваш профиль' : reset ? 'Сброс пароля' : register ? 'Создайте аккаунт' : 'Вход в ОНЭ';
@@ -2434,7 +2489,7 @@ function showAccess() {
   }
   const google = makeButton('Войти через Google',null,'action google-action');
   google.prepend(element('b','google-mark','G'));
-  google.onclick = authAction(google,feedback,() => cloud.login());
+  google.onclick = authAction(google,feedback,() => withSignInGame(host,() => cloud.login()));
   if (!cloud.emailEnabled) {
     host.append(google,feedback);
     return;
@@ -2466,7 +2521,7 @@ function showAccess() {
         if (verificationUI) verificationUI.feedback.textContent = 'Firebase не смог отправить письмо. Запросите его ещё раз.';
       }
     } else {
-      await cloud.loginWithEmail(email.value.trim(),password.value);
+      await withSignInGame(host,() => cloud.loginWithEmail(email.value.trim(),password.value));
     }
   });
   form.onsubmit = event => { event.preventDefault(); void send(); };
