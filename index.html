@@ -315,28 +315,40 @@ dialog::backdrop {background:#17233374}
 .badge-violet {color:#644290}
 .badge-blue {color:#2c5482}
 .badge-rose {color:#8e3b61}
-.applicant {grid-column:1/-1;min-height:0;padding:20px;background:var(--canvas)}
-.access-layout {width:min(100%,440px);padding:26px 30px;background:var(--panel);border:1px solid var(--border);border-radius:12px}
-.access-brand {display:flex;align-items:center;gap:10px;font-size:.91rem;font-weight:850;letter-spacing:.1em;margin-bottom:23px}
-.access-logomark {display:grid;place-items:center;width:34px;height:34px;border-radius:8px;background:#202a39;color:#fff}
+
+.applicant {grid-column:1/-1;min-height:0;padding:24px;background:#edf1f7}
+.access-layout {width:min(100%,960px);display:grid;grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);min-height:590px;background:#fff;border:1px solid #d5deeb;border-radius:22px;overflow:hidden;box-shadow:0 24px 70px #29466b1c}
+.access-intro {position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:46px;isolation:isolate;overflow:hidden;padding:32px;background:#192940;color:#f5f8ff}
+.access-intro::before {content:"";position:absolute;z-index:-1;inset:23% -20% -22% 20%;transform:rotate(-25deg);background:repeating-linear-gradient(90deg,transparent 0 42px,#b6d2fb19 42px 43px),repeating-linear-gradient(0deg,transparent 0 42px,#b6d2fb19 42px 43px);mask-image:radial-gradient(ellipse,#000 17%,transparent 71%)}
+.access-brand {display:flex;align-items:center;gap:10px;font-size:.92rem;font-weight:850;letter-spacing:.08em}
+.access-logomark {display:grid;place-items:center;width:34px;height:34px;border-radius:8px;background:#e8f0fd;color:#192940}
 .access-logomark .icon {width:20px;height:20px}
-.gate-card {width:100%;padding:0;border:0;border-radius:0}
-.gate-card .access-title {font-size:1.85rem;line-height:1.1;letter-spacing:-.04em}
-.gate-card .access-note {margin:9px 0 17px}
-.auth-form {display:grid;gap:11px}
-.auth-field {display:grid;gap:6px;min-width:0;font-size:.84rem;font-weight:700}
-.auth-field input {width:100%;min-height:45px;padding:9px 11px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:1rem}
-.gate-card .auth-form .action,.gate-card .google-action {width:100%;min-height:45px;margin:0}
-.gate-card .google-action {background:var(--panel);border-color:var(--border)}
+.access-intro-copy h2 {max-width:10ch;font-size:clamp(2rem,4vw,3.6rem);font-weight:780;line-height:1;letter-spacing:-.06em}
+.access-steps {display:grid;gap:10px;margin:21px 0 0;padding:0;list-style:none;color:#deebff;font-size:.85rem}
+.access-steps li {display:flex;align-items:center;gap:8px}
+.access-steps .icon {width:15px;height:15px;color:#a8c9fb}
+.gate-card {align-self:center;width:100%;padding:clamp(28px,5vw,62px);border:0;border-radius:0}
+.gate-card .access-title {font-size:clamp(1.7rem,3vw,2.4rem);line-height:1.04;letter-spacing:-.055em}
+.gate-card .access-note {margin:9px 0 20px;overflow-wrap:anywhere}
+.auth-form {display:grid;gap:13px}
+.auth-field {display:grid;gap:6px;min-width:0;font-size:.85rem;font-weight:700}
+.auth-field input {width:100%;min-height:47px;padding:10px 12px;border:1px solid #ccd7e6;border-radius:9px;background:#f8fafd;color:var(--text);font-size:1rem}
+.auth-field input:focus {background:white}
+.auth-field small {color:var(--muted);font-size:.77rem;font-weight:500;line-height:1.4}
+.gate-card .auth-form .action,.gate-card .google-action {width:100%;min-height:46px;margin:0}
+.gate-card .google-action {background:var(--panel);border-color:#ccd7e6}
 .gate-card .google-action:hover {background:var(--surface)}
 .google-mark {display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#e8eef9;color:#284f9e;font-weight:850}
-.gate-card .auth-feedback {margin:0;color:#783935;font-size:.875rem}
+.gate-card .auth-feedback {margin:4px 0 9px;color:#783935;font-size:.875rem}
 .auth-feedback:empty {display:none}
-.access-links {display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}
+.access-links {display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin-top:3px}
 .auth-link {padding:0;min-height:44px;background:none;border:0;color:var(--accent);font-size:.875rem;font-weight:700;text-align:left}
 .auth-link:hover {text-decoration:underline}
 .auth-divider {display:flex;gap:12px;align-items:center;margin:3px 0 10px;color:var(--muted);font-size:.78rem}
 .auth-divider::before,.auth-divider::after {content:"";height:1px;flex:1;background:var(--border)}
+.verify-address {display:block;width:fit-content;max-width:100%;margin:-8px 0 16px;padding:7px 10px;border-radius:7px;background:#eaf0fb;color:#244a84;overflow-wrap:anywhere;font-size:.88rem}
+.verify-actions {display:grid;gap:8px}
+.gate-card .verify-actions .action {width:100%;margin:0}
 @media(max-width:760px) {
   .shell {grid-template-columns:minmax(0,1fr)}
   .side-top {padding:calc(12px + env(safe-area-inset-top,0px)) 12px 9px}
@@ -351,8 +363,11 @@ dialog::backdrop {background:#17233374}
   .room-settings span,.room-tool span {display:none}
   .thread {padding:12px}
   .message {max-width:91%}
-  .access-layout {padding:20px}
-  .access-brand {margin-bottom:17px}
+  .applicant {padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+  .access-layout {width:min(100%,480px);min-height:0;grid-template-columns:minmax(0,1fr);border-radius:16px}
+  .access-intro {padding:17px 20px;gap:0}
+  .access-intro-copy {display:none}
+  .gate-card {padding:22px 19px}
 }
 </style>
 </head>
@@ -384,7 +399,16 @@ dialog::backdrop {background:#17233374}
   </main>
   <section class="applicant" id="gate" hidden aria-label="Вход в ОНЭ">
     <div class="access-layout">
-      <div class="access-brand"><span class="access-logomark" id="access-logo" aria-hidden="true"></span>ОНЭ Чат</div>
+      <aside class="access-intro">
+        <div class="access-brand"><span class="access-logomark" id="access-logo" aria-hidden="true"></span>ОНЭ Чат</div>
+        <div class="access-intro-copy">
+          <h2>Чат команды</h2>
+          <ul class="access-steps" aria-label="Как получить доступ">
+            <li><span id="access-mail-icon" aria-hidden="true"></span>Подтвердите почту</li>
+            <li><span id="access-id-icon" aria-hidden="true"></span>Подайте заявку в команду</li>
+          </ul>
+        </div>
+      </aside>
       <div class="gate-card" id="gate-card"></div>
     </div>
   </section>
@@ -394,7 +418,7 @@ dialog::backdrop {background:#17233374}
 <script type="module">
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
-import { getAuth, GoogleAuthProvider, EmailAuthProvider, onAuthStateChanged, signInWithPopup, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, reauthenticateWithPopup, reauthenticateWithCredential, linkWithCredential, reload } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, EmailAuthProvider, onAuthStateChanged, signInWithPopup, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, reauthenticateWithPopup, reauthenticateWithCredential, linkWithCredential, reload, updateProfile } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import { collection, doc, getFirestore, onSnapshot, query, runTransaction, serverTimestamp, where, orderBy, limit, getDocFromServer, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 
 const defaults = {name:'Общий чат',description:'Чат команды ОНЭ'};
@@ -423,6 +447,20 @@ export async function connectChat(publish, defer = () => false) {
   const returnToChat = {url: new URL('.', location.href).href};
   let status = '';
   let authStep = '';
+  const pendingNames = new Map();
+  const nameKey = userId => 'one-pending-name:' + config.projectId + ':' + userId;
+  function pendingName(userId) {
+    try { return pendingNames.get(userId) || localStorage.getItem(nameKey(userId)); }
+    catch { return pendingNames.get(userId); }
+  }
+  function rememberName(userId,name) {
+    if (name) pendingNames.set(userId,name);
+    else pendingNames.delete(userId);
+    try {
+      if (name) localStorage.setItem(nameKey(userId),name);
+      else localStorage.removeItem(nameKey(userId));
+    } catch { /* Storage can be disabled. Firebase stores the display name. */ }
+  }
   let pending = false;
   let displayed = new Map();
   let generation = 0;
@@ -577,10 +615,11 @@ export async function connectChat(publish, defer = () => false) {
       }
       await runTransaction(db,async transaction => {
         if ((await transaction.get(ref)).exists()) return;
-        const name = (user.displayName || 'Участник').trim().slice(0,60) || 'Участник';
+        const name = (pendingName(user.uid) || user.displayName || 'Участник').trim().slice(0,60) || 'Участник';
         transaction.set(ref,{name,username:'user.'+user.uid.slice(0,12),bio:'',role:'applicant',status:'new',publicId:0,banned:false,hiddenFromGroup:false});
       });
       if (session !== generation) return;
+      rememberName(user.uid,null);
       ownStop = onSnapshot(ref,snapshot => {
         if (session !== generation) return;
         revision++;
@@ -690,9 +729,14 @@ export async function connectChat(publish, defer = () => false) {
     save,
     login:() => signInWithPopup(auth,new GoogleAuthProvider()),
     loginWithEmail:(email,password) => signInWithEmailAndPassword(auth,email,password),
-    createEmailAccount:async (email,password) => {
+    createEmailAccount:async (email,password,name) => {
+      const displayName = name.trim();
+      if (!displayName || displayName.length > 60) throw Object.assign(new Error('invalid-name'),{code:'auth/invalid-display-name'});
       checkPasswordLength(password);
       const {user} = await createUserWithEmailAndPassword(auth,email,password);
+      rememberName(user.uid,displayName);
+      try { await updateProfile(user,{displayName}); }
+      catch { /* Profile creation can recover the name from this browser. */ }
       try {
         await sendEmailVerification(user,returnToChat);
         return true;
@@ -750,13 +794,14 @@ const paths = {
   send:'<path d="m3 4 18 8-18 8 4-8-4-8Zm4 8h14"/>',
   users:'<circle cx="9" cy="8" r="3"/><path d="M3 19v-2a6 6 0 0 1 12 0v2m1-14a3 3 0 1 1 0 6m5 8v-2a5 5 0 0 0-3-4"/>',
   gift:'<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M12 9v11M3 13h18M12 9H8a2 2 0 1 1 2-2l2 2Zm0 0h4a2 2 0 1 0-2-2l-2 2Z"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/>',
   channel:'<path d="M4 10v4h4l8 4V6l-8 4H4Zm5 5 1 5m9-10 2-1m-2 5 2 1"/>'
 };
 function icon(name) {
   return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + paths[name] + '</svg>';
 }
-for (const [id, name] of Object.entries({brand:'brand','access-logo':'brand','mobile-brand':'brand','rail-chats':'chat','rail-admin':'shield','mobile-admin':'shield','new-chat':'edit','search-icon':'search','external-icon':'external',back:'back','lock-icon':'lock',close:'close'})) {
+for (const [id, name] of Object.entries({brand:'brand','access-logo':'brand','access-mail-icon':'mail','access-id-icon':'users','mobile-brand':'brand','rail-chats':'chat','rail-admin':'shield','mobile-admin':'shield','new-chat':'edit','search-icon':'search','external-icon':'external',back:'back','lock-icon':'lock',close:'close'})) {
   byId(id).innerHTML = icon(name);
 }
 const memberUsername = /^[a-zA-Z0-9.]{5,}$/;
@@ -2056,12 +2101,14 @@ let accessMessage = 'Подключение к Firebase…';
 let accessStep = '';
 let accessMode = 'login';
 let accessEmail = '';
+let accessName = '';
 let verificationInFlight;
 let verificationUI;
 let verificationDeliveryFailed = false;
 
 function authError(error) {
   return ({
+    'auth/invalid-display-name':'Введите имя длиной до 60 символов.',
     'auth/invalid-email':'Проверьте адрес электронной почты.',
     'auth/invalid-credential':'Проверьте почту и пароль. Если нужно, восстановите пароль.',
     'auth/wrong-password':'Проверьте почту и пароль.',
@@ -2163,7 +2210,11 @@ function showAccess() {
   const register = accessMode === 'register';
   const title = verify ? 'Подтвердите почту' : account ? 'Ваш профиль' : reset ? 'Сброс пароля' : register ? 'Создайте аккаунт' : 'Вход в ОНЭ';
   host.replaceChildren(element('h2','access-title',title));
-  const detail = verify ? 'Firebase отправляет ссылку на ' + cloud.verificationEmail + '. Откройте её в письме и вернитесь сюда.' : accessMessage || (!account ? 'Войдите, чтобы открыть чаты или подать заявку.' : '');
+  const detail = verify ? 'Откройте ссылку из письма и вернитесь сюда.' : accessMessage || (!account
+    ? register ? 'После регистрации подтвердите почту и подайте заявку в команду.'
+      : reset ? 'Пришлём ссылку для сброса пароля.'
+      : 'Войдите, чтобы открыть чаты.'
+    : '');
   if (detail) host.append(element('p','access-note',detail));
   if (!cloud) return;
   const feedback = element('p','auth-feedback');
@@ -2191,7 +2242,9 @@ function showAccess() {
         feedback.textContent = 'Письмо отправлено. Проверьте входящие и папку «Спам».';
       });
       if (verificationDeliveryFailed) feedback.textContent = 'Firebase не смог отправить письмо. Запросите его ещё раз.';
-      host.append(check,resend,feedback,retry);
+      const actions = element('div','verify-actions');
+      actions.append(check,resend);
+      host.append(element('strong','verify-address',cloud.verificationEmail),actions,feedback,retry);
     } else if (accessStep === 'profile-error') {
       host.append(makeButton('Повторить',() => cloud.retryProfile(),'action primary'));
     }
@@ -2207,11 +2260,22 @@ function showAccess() {
   }
   const form = element('form','auth-form');
   form.dataset.accessMode = accessMode;
+  const name = register ? authInput(form,'Как к вам обращаться?','auth-name','text','name') : null;
+  if (name) {
+    name.value = accessName;
+    name.maxLength = 60;
+    name.placeholder = 'Например, Саша';
+    name.parentElement.append(element('small','','Это имя увидят в заявке и профиле.'));
+    name.oninput = () => { accessName = name.value; name.setCustomValidity(''); };
+  }
   const email = authInput(form,'Электронная почта','auth-email','email','username');
   email.value = accessEmail;
   email.oninput = () => { accessEmail = email.value; };
   const password = reset ? null : authInput(form,'Пароль','auth-password','password',register ? 'new-password' : 'current-password');
-  if (register) password.minLength = 8;
+  if (register) {
+    password.minLength = 8;
+    password.parentElement.append(element('small','','Минимум 8 символов.'));
+  }
   const submit = element('button','action primary',reset ? 'Отправить ссылку' : register ? 'Создать аккаунт' : 'Войти');
   submit.type = 'submit';
   form.append(submit,feedback);
@@ -2221,7 +2285,12 @@ function showAccess() {
       catch (error) { if (error.code !== 'auth/user-not-found') throw error; }
       feedback.textContent = 'Если эта почта зарегистрирована, на неё придёт ссылка.';
     } else if (register) {
-      const sent = await cloud.createEmailAccount(email.value.trim(),password.value);
+      if (!name.value.trim()) {
+        name.setCustomValidity('Введите имя.');
+        name.reportValidity();
+        return;
+      }
+      const sent = await cloud.createEmailAccount(email.value.trim(),password.value,name.value.trim());
       if (!sent) {
         verificationDeliveryFailed = true;
         if (verificationUI) verificationUI.feedback.textContent = 'Firebase не смог отправить письмо. Запросите его ещё раз.';
@@ -2235,7 +2304,7 @@ function showAccess() {
   const modeButton = (label,mode) => makeButton(label,() => {
     accessMode = mode;
     showAccess();
-    byId('auth-email')?.focus();
+    byId(mode === 'register' ? 'auth-name' : 'auth-email')?.focus();
   },'auth-link');
   const links = element('div','access-links');
   if (accessMode === 'login') links.append(modeButton('Создать аккаунт','register'),modeButton('Забыли пароль?','reset'));
@@ -2254,7 +2323,7 @@ async function connect() {
         verificationDeliveryFailed = false;
         verificationUI = undefined;
         visiblePending = null;
-        if (uid) { accessMode = 'login'; accessEmail = ''; }
+        if (uid) { accessMode = 'login'; accessEmail = ''; accessName = ''; }
         room = 'channel';
         field.value = '';
       }
