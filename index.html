@@ -394,7 +394,7 @@ dialog::backdrop {background:#17233374}
 <script type="module">
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
-import { getAuth, GoogleAuthProvider, EmailAuthProvider, onAuthStateChanged, signInWithPopup, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, reauthenticateWithPopup, linkWithCredential, reload } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, EmailAuthProvider, onAuthStateChanged, signInWithPopup, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, reauthenticateWithPopup, reauthenticateWithCredential, linkWithCredential, reload } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import { collection, doc, getFirestore, onSnapshot, query, runTransaction, serverTimestamp, where, orderBy, limit, getDocFromServer, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 
 const defaults = {name:'Общий чат',description:'Чат команды ОНЭ'};
@@ -585,17 +585,20 @@ export async function connectChat(publish, defer = () => false) {
         if (session !== generation) return;
         revision++;
         own = snapshot.data() ?? null;
+        authStep = '';
         if (approved(own)) watchShared();
         else stopShared();
         publishState(!approved(own));
       },() => {
         if (session !== generation) return;
-        status = 'Профиль недоступен. Проверьте правила Firestore.';
+        authStep = 'profile-error';
+        status = 'Не удалось загрузить профиль. Попробуйте ещё раз.';
         publishState(true);
       });
     } catch {
       if (session !== generation) return;
-      status = 'Не удалось создать профиль. Проверьте, что Firestore настроен и правила опубликованы.';
+      authStep = 'profile-error';
+      status = 'Не удалось загрузить профиль. Попробуйте ещё раз.';
       publishState(true);
     }
   }
@@ -698,16 +701,24 @@ export async function connectChat(publish, defer = () => false) {
       }
     },
     resendVerification:() => sendEmailVerification(auth.currentUser,returnToChat),
-    checkVerification:async () => {
+    get verificationEmail(){return auth.currentUser?.email || '';},
+    checkVerification:async password => {
       const user = auth.currentUser;
       if (!user) return false;
-      await reload(user);
+      if (password !== undefined) {
+        if (!user.email) return false;
+        await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,password));
+      } else {
+        await reload(user);
+      }
       if (auth.currentUser?.uid !== user.uid || !user.emailVerified) return false;
-      await user.getIdToken(true);
+      // Password reauthentication already issued a fresh token.
+      await user.getIdToken(password === undefined);
       if (auth.currentUser?.uid !== user.uid) return false;
       await restoreSession(user);
       return true;
     },
+    retryProfile:() => restoreSession(auth.currentUser),
     resetPassword:email => sendPasswordResetEmail(auth,email,returnToChat),
     get canLinkPassword() {
       const user = auth.currentUser;
@@ -2045,6 +2056,9 @@ let accessMessage = 'Подключение к Firebase…';
 let accessStep = '';
 let accessMode = 'login';
 let accessEmail = '';
+let verificationInFlight;
+let verificationUI;
+let verificationDeliveryFailed = false;
 
 function authError(error) {
   return ({
@@ -2106,33 +2120,80 @@ function showPasswordSettings() {
   });
   form.onsubmit = event => { event.preventDefault(); void link(); };
 }
+async function refreshVerification(ui,{manual = false,password} = {}) {
+  if (accessStep !== 'verify-email' || verificationUI !== ui || verificationInFlight) return;
+  const {check,feedback,retry,submit} = ui;
+  check.disabled = true;
+  submit.disabled = true;
+  if (manual) feedback.textContent = 'Проверяем подтверждение…';
+  const request = cloud.checkVerification(password);
+  verificationInFlight = request;
+  try {
+    const verified = await request;
+    if (!verified && manual && verificationUI === ui) {
+      feedback.textContent = 'Firebase ещё не видит подтверждение. Откройте ссылку из последнего письма.';
+    }
+  } catch (error) {
+    if (manual && verificationUI === ui) {
+      feedback.textContent = error.code === 'auth/network-request-failed' && password === undefined
+        ? 'Не удалось обновить сессию. Если ссылка уже открылась, попробуйте подтвердить вход паролем ниже.'
+        : authError(error);
+      if (error.code === 'auth/network-request-failed' && password === undefined) retry.hidden = false;
+    }
+  } finally {
+    if (verificationInFlight === request) verificationInFlight = undefined;
+    check.disabled = false;
+    submit.disabled = false;
+  }
+}
+function refreshAfterEmailLink() {
+  if (document.visibilityState === 'visible' && verificationUI) void refreshVerification(verificationUI);
+}
+window.addEventListener('focus',refreshAfterEmailLink);
+document.addEventListener('visibilitychange',refreshAfterEmailLink);
 function showAccess() {
   stopWaitingGame();
   shownGate = null;
   const host = byId('gate-card');
   if (cloud && !account && host.querySelector('[data-access-mode]')?.dataset.accessMode === accessMode) return;
   const verify = accessStep === 'verify-email';
+  if (verify && verificationUI?.host === host && host.contains(verificationUI.check)) return;
+  verificationUI = undefined;
   const reset = accessMode === 'reset';
   const register = accessMode === 'register';
   const title = verify ? 'Подтвердите почту' : account ? 'Ваш профиль' : reset ? 'Сброс пароля' : register ? 'Создайте аккаунт' : 'Вход в ОНЭ';
   host.replaceChildren(element('h2','access-title',title));
-  const detail = verify ? 'Откройте ссылку из письма и вернитесь сюда.' : accessMessage || (!account ? 'Войдите, чтобы открыть чаты или подать заявку.' : '');
+  const detail = verify ? 'Firebase отправляет ссылку на ' + cloud.verificationEmail + '. Откройте её в письме и вернитесь сюда.' : accessMessage || (!account ? 'Войдите, чтобы открыть чаты или подать заявку.' : '');
   if (detail) host.append(element('p','access-note',detail));
   if (!cloud) return;
   const feedback = element('p','auth-feedback');
   feedback.setAttribute('role','status');
   if (account) {
     if (verify) {
-      const check = makeButton('Я подтвердил почту',null,'action primary');
-      check.onclick = authAction(check,feedback,async () => {
-        if (!await cloud.checkVerification()) feedback.textContent = 'Почта ещё не подтверждена. Проверьте ссылку в письме.';
-      });
+      const check = makeButton('Проверить подтверждение',null,'action primary');
+      const retry = element('form','auth-form');
+      retry.hidden = true;
+      const password = authInput(retry,'Пароль ОНЭ','verify-password','password','current-password');
+      const submit = element('button','action primary','Подтвердить вход');
+      submit.type = 'submit';
+      retry.append(submit);
+      const ui = {host,check,feedback,retry,submit};
+      verificationUI = ui;
+      check.onclick = () => refreshVerification(ui,{manual:true});
+      retry.onsubmit = event => {
+        event.preventDefault();
+        void refreshVerification(ui,{manual:true,password:password.value});
+      };
       const resend = makeButton('Отправить письмо ещё раз');
       resend.onclick = authAction(resend,feedback,async () => {
         await cloud.resendVerification();
-        feedback.textContent = 'Письмо отправлено.';
+        verificationDeliveryFailed = false;
+        feedback.textContent = 'Письмо отправлено. Проверьте входящие и папку «Спам».';
       });
-      host.append(check,resend,feedback);
+      if (verificationDeliveryFailed) feedback.textContent = 'Firebase не смог отправить письмо. Запросите его ещё раз.';
+      host.append(check,resend,feedback,retry);
+    } else if (accessStep === 'profile-error') {
+      host.append(makeButton('Повторить',() => cloud.retryProfile(),'action primary'));
     }
     host.append(makeButton('Выйти',() => cloud.logout(),'auth-link'));
     return;
@@ -2161,7 +2222,10 @@ function showAccess() {
       feedback.textContent = 'Если эта почта зарегистрирована, на неё придёт ссылка.';
     } else if (register) {
       const sent = await cloud.createEmailAccount(email.value.trim(),password.value);
-      if (!sent) notify('Аккаунт создан. Нажмите «Отправить письмо ещё раз», чтобы подтвердить почту.');
+      if (!sent) {
+        verificationDeliveryFailed = true;
+        if (verificationUI) verificationUI.feedback.textContent = 'Firebase не смог отправить письмо. Запросите его ещё раз.';
+      }
     } else {
       await cloud.loginWithEmail(email.value.trim(),password.value);
     }
@@ -2187,6 +2251,8 @@ async function connect() {
         dialog.close();
       }
       if (account !== uid) {
+        verificationDeliveryFailed = false;
+        verificationUI = undefined;
         visiblePending = null;
         if (uid) { accessMode = 'login'; accessEmail = ''; }
         room = 'channel';
