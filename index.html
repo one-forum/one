@@ -192,6 +192,7 @@ dialog::backdrop { background:#080b13b8; }
 .profile-trigger { border:0; padding:0; font:inherit; }
 .profile-trigger:not(:disabled):hover,.message-author:hover { filter:brightness(1.14); text-decoration:underline; }
 .profile-trigger:disabled { opacity:1; }
+.history-more{display:flex;margin:4px auto 16px}.message-delete{display:block;margin-left:auto;border:0;background:none;color:var(--muted);font:inherit;font-size:.75rem;padding:6px;cursor:pointer}.message-delete:hover,.message-delete:focus-visible{color:var(--accent)}
 .message-author { display:block; min-height:30px; border:0; padding:0; background:none; color:var(--accent); text-align:left; font-size:.84rem; font-weight:750; }
 .profile-header { display:flex; align-items:center; gap:14px; min-width:0; }
 .profile-header .avatar { width:62px; height:62px; }
@@ -275,7 +276,7 @@ dialog::backdrop { background:#080b13b8; }
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
-import { collection, doc, getFirestore, onSnapshot, query, runTransaction, serverTimestamp, where } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+import { collection, doc, getFirestore, onSnapshot, query, runTransaction, serverTimestamp, where, orderBy, limit, updateDoc } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 
 const defaults = {name:'Общий чат',description:'Чат команды ОНЭ'};
 const scope = 'oneMessenger/main';
@@ -304,6 +305,10 @@ export async function connectChat(publish, defer = () => false) {
   let displayed = new Map();
   let generation = 0;
   let revision = 0;
+  const history = new Map();
+  const fullHistory = new Set();
+  const pageSize = 40;
+  let focusedRoom = 'channel';
   const collectionFor = bucket => collection(db,scope,bucket);
   const documentFor = (bucket,id) => doc(db,scope,bucket,id);
 
@@ -318,6 +323,7 @@ export async function connectChat(publish, defer = () => false) {
     if (prices) state.giftData.prices = prices;
     for (const [id, room] of maps.rooms) if (room.members.includes(uid)) state.chats[id] = [];
     for (const [id, message] of maps.messages) {
+      if (message.deleted === true) continue;
       const room = message.room === 'channel' ? state.announcements
         : message.room === 'group' ? state.group.messages : state.chats[message.room];
       if (!room) continue;
@@ -363,31 +369,62 @@ export async function connectChat(publish, defer = () => false) {
   function stopShared() {
     for (const name of [...watches.keys()]) stopWatch(name);
     for (const bucket of buckets) maps[bucket].clear();
+    history.clear();
+    fullHistory.clear();
   }
-  function watch(name,bucket,ref) {
+  function watch(name,bucket,ref,onError) {
     if (watches.has(name)) return;
     const watchToken = {ids:new Set(),stop:() => {}};
     watches.set(name,watchToken);
     watchToken.stop = onSnapshot(ref,snapshot => {
       if (watches.get(name) !== watchToken) return;
       revision++;
+      if (bucket === 'messages' && !snapshot.metadata.fromCache) {
+        const room = name.slice(4);
+        if (snapshot.size < history.get(room)) fullHistory.add(room);
+      }
       for (const id of watchToken.ids) maps[bucket].delete(id);
       watchToken.ids = new Set(snapshot.docs.map(row => row.id));
       for (const row of snapshot.docs) maps[bucket].set(row.id,row.data());
       if (bucket === 'rooms') {
-        for (const id of watchToken.ids) watch('msg:'+id,'messages',query(collectionFor('messages'),where('room','==',id)));
+        for (const id of watchToken.ids) if (!history.has(id)) watchMessages(id,id === focusedRoom ? pageSize : 1);
       }
       publishState();
-    },() => {
+    },error => {
       if (watches.get(name) !== watchToken) return;
+      if (onError?.(error)) return;
       status = 'Часть данных недоступна. Проверьте правила Firestore.';
       publishState();
     });
   }
+  function watchMessages(room,size) {
+    const key = 'msg:'+room;
+    const previousIds = watches.get(key)?.ids ?? new Set(
+      [...maps.messages].filter(([,message]) => message.room === room).map(([id]) => id)
+    );
+    stopWatch(key);
+    history.set(room,size);
+    fullHistory.delete(room);
+    const all = query(collectionFor('messages'),where('room','==',room));
+    watch(key,'messages',query(all,orderBy('created','desc'),limit(size)), error => {
+      if (error.code !== 'failed-precondition') return false;
+      stopWatch(key);
+      fullHistory.add(room);
+      watch(key,'messages',all);
+      watches.get(key).ids = previousIds;
+      return true;
+    });
+    watches.get(key).ids = previousIds;
+  }
+  function focusRoom(room) {
+    focusedRoom = room;
+    if (!approved(own) || (room !== 'channel' && room !== 'group' && !maps.rooms.has(room))) return;
+    if (!history.has(room) || (history.get(room) < pageSize && !fullHistory.has(room))) watchMessages(room,pageSize);
+  }
   function watchShared() {
     for (const bucket of ['users','settings','gifts','raffles']) watch(bucket,bucket,collectionFor(bucket));
     watch('rooms','rooms',query(collectionFor('rooms'),where('members','array-contains',uid)));
-    for (const room of ['group','channel']) watch('msg:'+room,'messages',query(collectionFor('messages'),where('room','==',room)));
+    for (const room of ['group','channel']) if (!history.has(room)) watchMessages(room,room === focusedRoom ? pageSize : 1);
   }
 
   onAuthStateChanged(auth,async user => {
@@ -472,6 +509,12 @@ export async function connectChat(publish, defer = () => false) {
   return {
     get pending(){return pending;},
     refresh:() => publishState(),
+    focusRoom,
+    hasOlder:room => Boolean(history.get(room) >= pageSize && !fullHistory.has(room)),
+    loadOlder:room => {
+      if (approved(own) && history.has(room) && !fullHistory.has(room)) watchMessages(room,history.get(room)+pageSize);
+    },
+    removeMessage:id => updateDoc(documentFor('messages',id),{text:'',deleted:true}),
     save,
     login:() => signInWithPopup(auth,new GoogleAuthProvider()),
     logout:() => signOut(auth)
@@ -617,7 +660,24 @@ function renderList() {
   if (!list.children.length) list.append(element('p','empty','Ничего не найдено.'));
   else if (!query && !peers.length) list.append(element('p','empty','Нажмите «Новый чат», чтобы написать участнику.'));
 }
+let renderedRoom;
+let pinHistoryScroll = false;
+function activeRoomKey() {
+  return ['group','channel','market'].includes(room) ? room : chatKey(room);
+}
+async function removeMessage(message) {
+  if (!confirm('Удалить сообщение для всех участников чата?')) return;
+  try {
+    await cloud.removeMessage(message.id);
+  } catch {
+    notify('Не удалось удалить сообщение. Проверьте подключение и права доступа.');
+  }
+}
 function renderRoom() {
+  const follow = renderedRoom !== room || (!pinHistoryScroll && thread.scrollHeight-thread.scrollTop-thread.clientHeight < 48);
+  const oldTop = thread.scrollTop;
+  const oldHeight = thread.scrollHeight;
+  renderedRoom = room;
   byId('main').classList.toggle('market',room === 'market');
   if (room === 'market') return renderMarket();
   const channel = room === 'channel';
@@ -658,6 +718,12 @@ function renderRoom() {
     chat.append(hero);
   }
   const messages = roomMessages() || [];
+  if (cloud?.hasOlder(activeRoomKey())) {
+    chat.append(makeButton('Загрузить предыдущие',() => {
+      pinHistoryScroll = true;
+      cloud.loadOlder(activeRoomKey());
+    },'action history-more'));
+  }
   if (!messages.length) chat.append(element('div','date','Начало переписки'));
   let currentDate;
   for (const msg of messages) {
@@ -667,12 +733,16 @@ function renderRoom() {
       currentDate = day;
     }
     const card = element('article', msg.from === account && !channel ? 'message own' : 'message');
-    if (channel || group) card.append(makeButton(data.people[msg.from].name, () => showProfile(msg.from), 'message-author'));
+    if (channel || group) card.append(makeButton((data.people[msg.from]?.name || 'Участник'), () => data.people[msg.from] && showProfile(msg.from), 'message-author'));
     card.append(element('p','',msg.text),element('time','',msg.time));
+    if (msg.from === account || ((channel || group) && canPost())) {
+      card.append(makeButton('Удалить',() => removeMessage(msg),'message-delete'));
+    }
     chat.append(card);
   }
   fitComposer();
-  thread.scrollTop = thread.scrollHeight;
+  thread.scrollTop = follow ? thread.scrollHeight : Math.max(0,oldTop+(pinHistoryScroll ? thread.scrollHeight-oldHeight : 0));
+  pinHistoryScroll = false;
 }
 function roomMessages() {
   if (room === 'channel') return data.announcements;
@@ -681,6 +751,7 @@ function roomMessages() {
 }
 function openRoom(id) {
   room = id;
+  cloud?.focusRoom(activeRoomKey());
   byId('message').value = '';
   byId('shell').classList.add('in-chat');
   renderList();
