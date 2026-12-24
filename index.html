@@ -243,6 +243,8 @@ dialog::backdrop { background:#080b13b8; }
 .price-row .action{flex:none}
 .busy{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:#0d1017bd;color:#fff;font-weight:700;touch-action:none}
 .identity-name{overflow-wrap:anywhere}.name-badge{display:inline-block;margin-left:6px;padding:2px 6px;border-radius:20px;border:1px solid currentColor;font-size:.7rem;font-weight:700;vertical-align:middle;line-height:1.3}.role-owner,.badge-gold{color:#ffd47d}.role-admin,.badge-lime{color:#c8f490}.badge-violet{color:#cca9ff}.badge-blue{color:#a1e2ff}.badge-rose{color:#ffaecf}
+.message-tombstone p{color:var(--muted);font-style:italic}.deleted-original{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border:1px solid var(--border);border-radius:8px}.waiting-game{margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:10px}.waiting-grid{display:grid;grid-template-columns:repeat(3,minmax(32px,1fr));gap:5px;margin:6px 0}.waiting-tile{min-height:38px;border:1px solid var(--border);border-radius:6px;font-size:1.2rem;background:var(--panel);color:var(--muted)}.waiting-tile:not(:disabled){color:var(--accent);border-color:var(--accent)}
+.has-pending{position:relative}.has-pending::after{content:'';position:absolute;right:5px;top:5px;width:7px;height:7px;background:var(--accent);border-radius:50%}
 </style>
 </head>
 <body>
@@ -277,7 +279,7 @@ dialog::backdrop { background:#080b13b8; }
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
-import { collection, doc, getFirestore, onSnapshot, query, runTransaction, serverTimestamp, where, orderBy, limit, updateDoc, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+import { collection, doc, getFirestore, onSnapshot, query, runTransaction, serverTimestamp, where, orderBy, limit, getDocFromServer, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 
 const defaults = {name:'Общий чат',description:'Чат команды ОНЭ'};
 const scope = 'oneMessenger/main';
@@ -325,12 +327,11 @@ export async function connectChat(publish, defer = () => false) {
     if (prices) state.giftData.prices = prices;
     for (const [id, room] of maps.rooms) if (room.members.includes(uid)) state.chats[id] = [];
     for (const [id, message] of maps.messages) {
-      if (message.deleted === true) continue;
       const room = message.room === 'channel' ? state.announcements
         : message.room === 'group' ? state.group.messages : state.chats[message.room];
       if (!room) continue;
       const sentAt = message.created?.toMillis?.() ?? message.sentAt;
-      room.push({id,from:message.from,text:message.text,sentAt,time:timeText(sentAt)});
+      room.push({id,from:message.from,text:message.text,sentAt,time:timeText(sentAt),deleted:message.deleted === true,deletedBy:message.deletedBy ?? null});
     }
     for (const messages of [state.announcements,state.group.messages,...Object.values(state.chats)]) {
       messages.sort((a,b) => a.sentAt - b.sentAt || a.id.localeCompare(b.id));
@@ -352,7 +353,7 @@ export async function connectChat(publish, defer = () => false) {
     }
     for (const room of Object.keys(state.chats)) add('rooms',room,{members:room.split(':')});
     function messages(room,list) {
-      for (const item of list) add('messages',item.id,{room,from:item.from,text:item.text,sentAt:item.sentAt});
+      for (const item of list.filter(message => !message.deleted)) add('messages',item.id,{room,from:item.from,text:item.text,sentAt:item.sentAt});
     }
     messages('channel',state.announcements);
     messages('group',state.group.messages);
@@ -519,7 +520,22 @@ export async function connectChat(publish, defer = () => false) {
     setBadge:(id,value) => value === null
       ? deleteDoc(documentFor('badges',id))
       : setDoc(documentFor('badges',id),value),
-    removeMessage:id => updateDoc(documentFor('messages',id),{text:'',deleted:true}),
+    removeMessage:id => {
+      const by = uid;
+      const messageRef = documentFor('messages',id);
+      const archiveRef = documentFor('deletedMessages',id);
+      return runTransaction(db,async transaction => {
+        const snapshot = await transaction.get(messageRef);
+        if (!snapshot.exists() || snapshot.data().deleted === true) return;
+        const {room,from,text} = snapshot.data();
+        transaction.set(archiveRef,{room,from,text,deletedBy:by,deletedAt:serverTimestamp()});
+        transaction.update(messageRef,{text:'',deleted:true,deletedBy:by});
+      });
+    },
+    readDeleted:async id => {
+      const snapshot = await getDocFromServer(documentFor('deletedMessages',id));
+      return snapshot.exists() ? snapshot.data() : null;
+    },
     save,
     login:() => signInWithPopup(auth,new GoogleAuthProvider()),
     logout:() => signOut(auth)
@@ -647,7 +663,7 @@ function renderList() {
     avatar(mark, id);
     const copy = element('span', 'row-copy');
     const latest = messages.at(-1);
-    copy.append(element('strong', '', label), element('small', '', latest ? latest.text : (id === 'group' ? 'Обязательный чат команды' : 'Начните переписку')));
+    copy.append(element('strong', '', label), element('small', '', latest ? (latest.deleted ? 'Сообщение удалено' : latest.text) : (id === 'group' ? 'Обязательный чат команды' : 'Начните переписку')));
     row.append(mark, copy);
     list.append(row);
   }
@@ -671,7 +687,9 @@ function activeRoomKey() {
   return ['group','channel','market'].includes(room) ? room : chatKey(room);
 }
 async function removeMessage(message) {
-  if (!confirm('Удалить сообщение для всех участников чата?')) return;
+  const publicChat = ['channel','group'].includes(room);
+  const scope = publicChat ? 'Оригинал останется доступен автору, администраторам и владельцу.' : 'Оригинал останется доступен только автору.';
+  if (!confirm('Удалить сообщение для всех? В чате останется отметка об удалении. '+scope)) return;
   try {
     await cloud.removeMessage(message.id);
   } catch {
@@ -743,8 +761,16 @@ function renderRoom() {
       appendBadges(author,msg.from);
       card.append(author);
     }
-    card.append(element('p','',msg.text),element('time','',msg.time));
-    if (msg.from === account || ((channel || group) && canPost())) {
+    if (msg.deleted) {
+      const who = data.people[msg.deletedBy]?.name;
+      card.classList.add('message-tombstone');
+      card.append(element('p','',who ? 'Сообщение удалено · '+who : 'Сообщение удалено'));
+      if (msg.from === account || ((channel || group) && canPost())) {
+        card.append(makeButton('Показать оригинал',() => showDeleted(msg,channel || group),'message-delete'));
+      }
+    } else card.append(element('p','',msg.text));
+    card.append(element('time','',msg.time));
+    if (!msg.deleted && (msg.from === account || ((channel || group) && canPost()))) {
       card.append(makeButton('Удалить',() => removeMessage(msg),'message-delete'));
     }
     chat.append(card);
@@ -752,6 +778,25 @@ function renderRoom() {
   fitComposer();
   thread.scrollTop = follow ? thread.scrollHeight : Math.max(0,oldTop+(pinHistoryScroll ? thread.scrollHeight-oldHeight : 0));
   pinHistoryScroll = false;
+}
+async function showDeleted(message,publicChat) {
+  const panel = openModal('Удалённое сообщение');
+  const loading = element('p','','Загружаем оригинал…');
+  panel.append(loading);
+  const stillOpen = () => dialog.open && loading.isConnected;
+  try {
+    const original = await cloud.readDeleted(message.id);
+    if (!stillOpen()) return;
+    if (!original) {
+      panel.replaceChildren(element('p','','Оригинал недоступен. Сообщения, удалённые до обновления, в архив не попадали.'));
+      return;
+    }
+    const note = publicChat ? 'Оригинал видят только автор, администраторы и владелец.' : 'Оригинал видит только автор.';
+    panel.replaceChildren(element('p','',note),element('div','deleted-original',original.text));
+  } catch {
+    if (stillOpen()) panel.replaceChildren(
+      element('p','','Оригинал недоступен или был удалён до появления архива.'));
+  }
 }
 function roomMessages() {
   if (room === 'channel') return data.announcements;
@@ -789,8 +834,13 @@ function showContacts() {
   showResults();
   if (!mobile.matches) search.focus();
 }
+let adminViewVersion;
+let visiblePending;
+function adminVersion() { return JSON.stringify(data.people); }
+function adminDialogOpen() { return dialog.open && byId('modal-heading').textContent === 'Заявки и роли'; }
 function showAdmin() {
   if (!canPost()) return;
+  adminViewVersion = adminVersion();
   const host = openModal('Заявки и роли');
   const pending = Object.entries(data.people).filter(([,person]) => person.status === 'pending' && !person.banned);
   if (!pending.length) host.append(element('p','','Нет заявок на рассмотрении.'));
@@ -834,11 +884,78 @@ function showAdmin() {
   }
   host.append(moderation);
 }
+let waitingGame;
+let shownGate;
+function stopWaitingGame() {
+  waitingGame?.();
+  waitingGame = null;
+}
+function makeWaitingGame() {
+  const box = element('section','waiting-game');
+  const label = element('p','','Поймай свет · 15 секунд');
+  label.setAttribute('role','status');
+  const grid = element('div','waiting-grid');
+  const tiles = [];
+  let active = -1;
+  let points = 0;
+  let timer = null;
+  let deadline = 0;
+  const start = makeButton('Играть',() => {
+    points = 0;
+    deadline = Date.now()+15000;
+    start.disabled = true;
+    move();
+    tick();
+    timer = setInterval(tick,250);
+  },'action');
+  function move() {
+    active = (active + 1 + Math.floor(Math.random()*8)) % 9;
+    for (const [index,tile] of tiles.entries()) {
+      tile.textContent = index === active ? '●' : '·';
+      tile.disabled = index !== active;
+      tile.setAttribute('aria-label',index === active ? 'Поймать свет' : 'Пустая клетка');
+    }
+    tiles[active].focus({preventScroll:true});
+  }
+  function tick() {
+    const seconds = Math.max(0,Math.ceil((deadline-Date.now())/1000));
+    label.textContent = seconds ? 'Очки: '+points+' · '+seconds+' с' : 'Раунд окончен · очки: '+points;
+    if (seconds) return;
+    clearInterval(timer);
+    timer = null;
+    active = -1;
+    for (const tile of tiles) {
+      tile.textContent = '·';
+      tile.disabled = true;
+      tile.setAttribute('aria-label','Пустая клетка');
+    }
+    start.disabled = false;
+    start.focus({preventScroll:true});
+  }
+  for (let index=0; index<9; index++) {
+    const tile = makeButton('·',() => {
+      if (index !== active || Date.now() >= deadline) return;
+      points++;
+      move();
+      tick();
+    },'waiting-tile');
+    tile.disabled = true;
+    tiles.push(tile);
+  }
+  grid.append(...tiles);
+  box.append(label,grid,start);
+  waitingGame = () => clearInterval(timer);
+  return box;
+}
 function renderGate() {
   const host = byId('gate-card');
   const person = me();
   if (!person) return showAccess();
   const status = person.banned ? 'banned' : person.status;
+  const gateKey = account+':'+status;
+  if (shownGate === gateKey && status === 'pending' && waitingGame) return;
+  stopWaitingGame();
+  shownGate = gateKey;
   host.replaceChildren(element('div','eyebrow','ОНЭ Чат'), element('h2','','Доступ к чату'));
   const detail = {banned:'Этот аккаунт заблокирован. Повторная заявка недоступна.',new:'Отправьте заявку, чтобы администраторы открыли вам доступ.',pending:'Заявка на рассмотрении.',rejected:'Администратор отклонил заявку.'};
   host.append(element('p','',detail[status]));
@@ -848,6 +965,7 @@ function renderGate() {
     if (!await save()) return;
     renderGate();
   },'action primary'));
+  if (status === 'pending') host.append(makeWaitingGame());
   host.append(makeButton('Выйти', () => cloud.logout()));
 }
 function render() {
@@ -858,10 +976,19 @@ function render() {
   byId('rail-chats').hidden = !allowed;
   byId('rail-admin').hidden = !canPost();
   byId('mobile-admin').hidden = !canPost();
+  const previous = visiblePending;
+  visiblePending = canPost() ? new Set(Object.entries(data.people)
+    .filter(([,person]) => person.status === 'pending' && !person.banned).map(([id]) => id)) : null;
+  for (const id of ['rail-admin','mobile-admin']) byId(id).classList.toggle('has-pending',Boolean(visiblePending?.size));
+  if (previous && visiblePending && [...visiblePending].some(id => !previous.has(id))) {
+    notify('Поступила новая заявка.');
+  }
   byId('role-button').textContent = 'Мой профиль';
   byId('rail-account').hidden = !allowed;
   byId('rail-account').textContent = me()?.name?.[0] ?? 'О';
   if (allowed) {
+    stopWaitingGame();
+    shownGate = null;
     renderList();
     renderRoom();
   } else renderGate();
@@ -1615,6 +1742,8 @@ let cloud;
 dialog.addEventListener('close',() => cloud?.refresh());
 let accessMessage = 'Подключение к Firebase…';
 function showAccess() {
+  stopWaitingGame();
+  shownGate = null;
   const host = byId('gate-card');
   host.replaceChildren(element('div','eyebrow','ОНЭ Чат'),element('h2','','Закрытый мессенджер'),element('p','',accessMessage));
   if (cloud && !account) host.append(makeButton('Войти через Google', async () => {
@@ -1631,6 +1760,7 @@ async function connect() {
         dialog.close();
       }
       if (account !== uid) {
+        visiblePending = null;
         room = 'channel';
         field.value = '';
       }
@@ -1640,7 +1770,12 @@ async function connect() {
       accessMessage = status;
       if (room !== 'channel' && room !== 'group' && room !== 'market' && !data.people[room]) room = 'channel';
       render();
-    },() => dialog.open);
+      if (adminDialogOpen() && canPost() && adminViewVersion !== adminVersion()) {
+        const offset = dialog.scrollTop;
+        showAdmin();
+        dialog.scrollTop = offset;
+      }
+    },() => dialog.open && !adminDialogOpen());
     render();
   } catch (error) {
     accessMessage = error.message === 'missing-config'
