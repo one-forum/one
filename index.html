@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#171c27">
+<meta name="theme-color" content="#f7f8f5">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <title>ОНЭ Чат</title>
-<meta name="description" content="Демо мессенджера ОНЭ">
+<meta name="description" content="Закрытый чат команды ОНЭ">
 <style>
 :root {
   color-scheme: dark;
@@ -45,17 +47,9 @@ h1,h2,p { margin:0; }
   grid-template-columns:78px clamp(270px,28vw,350px) minmax(0,1fr);
   overflow:hidden;
 }
-.rail { background:var(--rail); border-right:1px solid var(--border); display:flex; flex-direction:column; align-items:center; padding:24px 12px 20px; gap:12px; }
-.brand { display:grid; place-items:center; width:48px; height:48px; border-radius:17px; background:var(--accent); color:var(--accent-ink); margin-bottom:18px; box-shadow:0 6px 25px #cffa7c20; }
-.brand .icon,.mobile-brand .icon { width:27px; height:27px; stroke-width:2; }
-.rail button { display:grid; place-items:center; width:48px; height:48px; border:1px solid transparent; border-radius:16px; background:transparent; color:var(--muted); }
-.rail button:hover { background:var(--surface); color:var(--text); }
-.rail button.current { background:#242c26; border-color:#384936; color:var(--accent); }
-.rail .account { margin-top:auto; background:#3a3149; border:1px solid #564563; border-radius:50%; color:#f0d8fb; font-weight:800; }
 .sidebar { background:var(--panel); border-right:1px solid var(--border); display:flex; flex-direction:column; min-height:0; min-width:0; }
 .side-top { padding:24px 20px 14px; }
 .eyebrow { display:flex; align-items:center; gap:8px; color:var(--accent); font-size:.75rem; letter-spacing:.14em; text-transform:uppercase; font-weight:800; margin-bottom:7px; }
-.mobile-brand { display:none; }
 .side-title,.topbar,.dialog-title { display:flex; align-items:center; gap:10px; }
 .side-title h1 { margin-right:auto; font-size:clamp(2rem,4vw,2.4rem); line-height:1.08; letter-spacing:-.06em; }
 .round,.action { min-height:44px; border:1px solid var(--border); border-radius:13px; padding:0 13px; display:inline-flex; align-items:center; justify-content:center; gap:8px; background:var(--surface); color:var(--text); }
@@ -137,10 +131,7 @@ dialog::backdrop { background:#080b13b8; }
 .toast { position:fixed; bottom:calc(68px + var(--safe-bottom)); left:50%; transform:translateX(-50%); z-index:5; background:var(--surface); color:var(--text); border:1px solid #526148; border-radius:12px; padding:11px 15px; max-width:calc(100% - 24px); width:max-content; }
 @media (max-width:760px) {
   .shell { grid-template-columns:minmax(0,1fr); }
-  .rail { display:none; }
   .sidebar { border:0; }
-  .mobile-brand { display:grid; place-items:center; width:23px; height:23px; background:var(--accent); color:var(--accent-ink); border-radius:8px; }
-  .mobile-brand .icon { width:15px; height:15px; }
   .side-top { padding:calc(16px + env(safe-area-inset-top,0px)) 15px 12px; }
   .side-title { gap:8px; }
   .search { margin-top:13px; }
@@ -250,14 +241,8 @@ dialog::backdrop { background:#080b13b8; }
   --focus:#315da5;
   --selected:#eaf0fb;
 }
-.shell {grid-template-columns:64px clamp(270px,25vw,342px) minmax(0,1fr)}
+.shell {grid-template-columns:clamp(274px,28vw,358px) minmax(0,1fr)}
 .shell.access {grid-template-columns:minmax(0,1fr)}
-.shell.access .rail {display:none}
-.rail {background:#202a39;border-color:#202a39;padding:18px 8px;gap:8px}
-.brand {width:40px;height:40px;margin-bottom:12px;border-radius:8px;background:#fff;color:#202a39;box-shadow:none}
-.rail button {width:44px;height:44px;border-radius:8px;color:#c1ccda}
-.rail button:hover,.rail button.current {background:#37465b;border-color:#47576d;color:#fff}
-.rail .account {background:#dce5f2;border-color:transparent;color:#202a39}
 .sidebar,.topbar,.footer {background:var(--panel)}
 .side-top {padding:20px 16px 10px}
 .eyebrow {color:var(--muted);font-size:.72rem;letter-spacing:.08em}
@@ -352,7 +337,6 @@ dialog::backdrop {background:#17233374}
 @media(max-width:760px) {
   .shell {grid-template-columns:minmax(0,1fr)}
   .side-top {padding:calc(12px + env(safe-area-inset-top,0px)) 12px 9px}
-  .mobile-brand {background:#202a39;color:#fff;border-radius:6px;box-shadow:none}
   .side-title h1 {font-size:1.55rem}
   .topbar {padding:calc(6px + env(safe-area-inset-top,0px)) 9px 6px;min-height:58px;gap:5px}
   .chat-heading {gap:6px}
@@ -369,22 +353,79 @@ dialog::backdrop {background:#17233374}
   .access-intro-copy {display:none}
   .gate-card {padding:22px 19px}
 }
+
+:root {
+  --canvas:#ecefea;--rail:#f1f3ef;--panel:#fff;--surface:#f4f6f2;
+  --surface-hover:#edf2eb;--border:#dce4db;--text:#202a24;--muted:#58695f;
+  --accent:#256248;--accent-ink:#fff;--focus:#347455;--selected:#e4efe7;
+}
+.sidebar {background:#f9faf7}
+.side-top {padding:19px 16px 9px}
+.side-title {gap:8px}
+.side-title h1 {font-size:1.55rem}
+.chat-brand {width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;color:#fff;background:#254739}
+.chat-brand .icon {width:20px;height:20px}
+.chat-filters {display:flex;gap:7px;flex:none;padding:3px 14px 10px;border-bottom:1px solid var(--border)}
+.chat-filters button {border:1px solid transparent;background:transparent;color:var(--muted);font-weight:680;min-height:39px;border-radius:8px;padding:0 10px;font-size:.84rem}
+.chat-filters button[aria-pressed=true] {border-color:#cfe0d2;background:var(--selected);color:#224936}
+.chat-filters button:hover {background:var(--surface-hover)}
+.chat-list {padding:4px 8px 12px}
+.row {min-height:61px}
+.row[aria-current=true] {border-color:#d6e5d8}
+.row-time {align-self:start;padding:4px 0 0 4px;color:var(--muted);white-space:nowrap;font-size:.72rem;font-variant-numeric:tabular-nums}
+.avatar,.avatar.channel,.avatar.blue {border-radius:50%;background:#dfebe2;color:#2c5942}
+.avatar.peach {background:#f4e8d9;color:#724b34}
+.avatar.mint {background:#deede8;color:#315d52}
+.task-shortcut {width:auto;margin:5px 8px;padding:0;background:none;border:0;color:var(--accent);justify-content:flex-start}
+.side-tools,.side-footer {background:#f4f6f1}
+.side-tools .action,.game {border-color:transparent;background:none}
+.side-tools .action:hover,.game:hover {background:#e8eee6;border-color:transparent}
+.topbar {padding-inline:clamp(12px,3vw,30px)}
+.thread {background:#eef1ec}
+.conversation-thread .thread-inner {min-height:100%;display:flex;flex-direction:column;justify-content:flex-end}
+.conversation-thread .message {margin-bottom:10px;min-width:76px;border-color:#dfe6dc;border-radius:12px 12px 12px 4px}
+.conversation-thread .message.own {border-color:#cfe4d3;background:#e2efe3;border-radius:12px 12px 4px 12px}
+.conversation-thread .message.grouped {margin-top:-6px}
+.channel-thread .message {border-left:3px solid #6f9c82;border-radius:7px}
+.message-meta {display:flex;align-items:center;justify-content:flex-end;gap:7px;margin-top:3px}
+.message-meta time {margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.message-meta .message-remove {margin:0;padding:4px 2px}
+.date {margin:12px auto;color:#495c50;font-size:.75rem}
+.history-more {margin-inline:auto}
+.footer textarea {border-color:#cfdbd0}
+.gate-card .access-progress {width:100%;height:4px;border-radius:3px;overflow:hidden;background:var(--border)}
+.access-progress::after {display:block;content:"";width:34%;height:100%;background:var(--accent);animation:load-profile 1.3s ease-in-out infinite alternate}
+@keyframes load-profile {to {transform:translateX(195%)}}
+@keyframes dialog-enter {from {opacity:0;transform:translateY(5px)} to {opacity:1;transform:translateY(0)}}
+@media(min-width:761px) and (hover:hover) {
+  .message-meta .message-remove {opacity:0}
+  .message:hover .message-remove,.message-meta .message-remove:focus-visible {opacity:1}
+}
+@media(max-width:760px) {
+  .side-top {padding:calc(12px + env(safe-area-inset-top,0px)) 12px 8px}
+  .chat-filters button {min-height:44px}
+  .chat-heading .avatar {border-radius:50%}
+  .message-meta .message-remove {min-height:36px;padding:4px 6px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .row,.chat-filters button,.action {transition:background-color .12s,border-color .12s}
+  dialog[open] {animation:dialog-enter .13s ease-out}
+}
+@media(prefers-reduced-motion:reduce) {.access-progress::after {animation:none}}
 </style>
 </head>
 <body>
 <div class="shell" id="shell">
-  <nav class="rail" aria-label="Меню ОНЭ">
-    <div class="brand" id="brand" aria-label="ОНЭ"></div>
-    <button class="current" id="rail-chats" aria-label="Чаты" title="Чаты"></button>
-    <button id="rail-admin" aria-label="Заявки и роли" title="Заявки и роли"></button>
-    <button class="account" id="rail-account" aria-label="Мой профиль" title="Мой профиль">В</button>
-  </nav>
   <aside class="sidebar" id="sidebar" aria-label="Список чатов">
     <div class="side-top">
-      <div class="eyebrow"><span class="mobile-brand" id="mobile-brand" aria-hidden="true"></span>ОНЭ Чат</div>
-      <div class="side-title"><h1 id="sidebar-title" tabindex="-1">Чаты</h1><button class="round mobile-admin" id="mobile-admin" aria-label="Заявки и роли" title="Заявки и роли"></button><button class="round" id="new-chat" aria-label="Новый чат" title="Новый чат"></button></div>
+      <div class="side-title"><span class="chat-brand" id="chat-brand" aria-hidden="true"></span><h1 id="sidebar-title" tabindex="-1">Чаты</h1><button class="round" id="chat-admin" aria-label="Заявки и роли" title="Заявки и роли"></button><button class="round" id="new-chat" aria-label="Новый чат" title="Новый чат"></button></div>
       <label class="search"><span id="search-icon"></span><span class="sr">Поиск по чатам</span><input id="chat-search" type="search" placeholder="Поиск по чатам" autocomplete="off"></label>
     </div>
+    <nav class="chat-filters" aria-label="Фильтр чатов">
+      <button type="button" data-chat-filter="all" aria-pressed="true">Все</button>
+      <button type="button" data-chat-filter="personal" aria-pressed="false">Личные</button>
+      <button type="button" data-chat-filter="team" aria-pressed="false">Команда</button>
+    </nav>
     <div id="chat-list" class="chat-list"></div>
     <div class="side-tools" aria-label="Сервисы">
       <button class="action" id="giveaways"></button>
@@ -465,6 +506,7 @@ export async function connectChat(publish, defer = () => false) {
   let displayed = new Map();
   let generation = 0;
   let revision = 0;
+  let publishTimer;
   const history = new Map();
   const fullHistory = new Set();
   const pageSize = 40;
@@ -529,7 +571,16 @@ export async function connectChat(publish, defer = () => false) {
     watches.get(name)?.stop();
     watches.delete(name);
   }
+  function schedulePublish() {
+    if (publishTimer !== undefined) return;
+    publishTimer = setTimeout(() => {
+      publishTimer = undefined;
+      publishState();
+    },20);
+  }
   function stopShared() {
+    clearTimeout(publishTimer);
+    publishTimer = undefined;
     for (const name of [...watches.keys()]) stopWatch(name);
     for (const bucket of buckets) maps[bucket].clear();
     history.clear();
@@ -552,7 +603,7 @@ export async function connectChat(publish, defer = () => false) {
       if (bucket === 'rooms') {
         for (const id of watchToken.ids) if (!history.has(id)) watchMessages(id,id === focusedRoom ? pageSize : 1);
       }
-      publishState();
+      schedulePublish();
     },error => {
       if (watches.get(name) !== watchToken) return;
       if (onError?.(error)) return;
@@ -598,7 +649,7 @@ export async function connectChat(publish, defer = () => false) {
     own = null;
     activeUser = user?.uid ?? '';
     uid = activeUser;
-    authStep = '';
+    authStep = user ? 'loading-profile' : '';
     status = uid ? 'Загружаем профиль…' : '';
     publishState(true);
     if (!user) return;
@@ -613,27 +664,36 @@ export async function connectChat(publish, defer = () => false) {
           return;
         }
       }
-      await runTransaction(db,async transaction => {
-        if ((await transaction.get(ref)).exists()) return;
-        const name = (pendingName(user.uid) || user.displayName || 'Участник').trim().slice(0,60) || 'Участник';
-        transaction.set(ref,{name,username:'user.'+user.uid.slice(0,12),bio:'',role:'applicant',status:'new',publicId:0,banned:false,hiddenFromGroup:false});
-      });
-      if (session !== generation) return;
-      rememberName(user.uid,null);
-      ownStop = onSnapshot(ref,snapshot => {
-        if (session !== generation) return;
-        revision++;
-        own = snapshot.data() ?? null;
-        authStep = '';
-        if (approved(own)) watchShared();
-        else stopShared();
-        publishState(!approved(own));
-      },() => {
+      let creating = false;
+      const profileError = () => {
         if (session !== generation) return;
         authStep = 'profile-error';
         status = 'Не удалось загрузить профиль. Попробуйте ещё раз.';
         publishState(true);
-      });
+      };
+      ownStop = onSnapshot(ref,{includeMetadataChanges:true},snapshot => {
+        if (session !== generation || snapshot.metadata.fromCache) return;
+        const profile = snapshot.data();
+        if (!profile) {
+          if (creating) return;
+          creating = true;
+          const name = (pendingName(user.uid) || user.displayName || 'Участник').trim().slice(0,60) || 'Участник';
+          void runTransaction(db,async transaction => {
+            if ((await transaction.get(ref)).exists()) return;
+            if (session !== generation) throw new Error('conflict');
+            transaction.set(ref,{name,username:'user.'+user.uid.slice(0,12),bio:'',role:'applicant',status:'new',publicId:0,banned:false,hiddenFromGroup:false});
+          }).catch(profileError).finally(() => { creating = false; });
+          return;
+        }
+        if (equals(own,profile)) return;
+        revision++;
+        own = profile;
+        rememberName(user.uid,null);
+        authStep = '';
+        if (approved(own)) watchShared();
+        else stopShared();
+        publishState(!approved(own));
+      },profileError);
     } catch {
       if (session !== generation) return;
       authStep = 'profile-error';
@@ -801,7 +861,7 @@ const paths = {
 function icon(name) {
   return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + paths[name] + '</svg>';
 }
-for (const [id, name] of Object.entries({brand:'brand','access-logo':'brand','access-mail-icon':'mail','access-id-icon':'users','mobile-brand':'brand','rail-chats':'chat','rail-admin':'shield','mobile-admin':'shield','new-chat':'edit','search-icon':'search','external-icon':'external',back:'back','lock-icon':'lock',close:'close'})) {
+for (const [id, name] of Object.entries({'chat-brand':'brand','access-logo':'brand','access-mail-icon':'mail','access-id-icon':'users','chat-admin':'shield','new-chat':'edit','search-icon':'search','external-icon':'external',back:'back','lock-icon':'lock',close:'close'})) {
   byId(id).innerHTML = icon(name);
 }
 const memberUsername = /^[a-zA-Z0-9.]{5,}$/;
@@ -815,6 +875,7 @@ function nextPublicId(role) {
   return id;
 }
 let room = 'channel';
+let chatFilter = 'all';
 let toastTimer;
 const roleName = { owner:'Владелец', admin:'Администратор', member:'Участник', applicant:'Заявитель' };
 const me = () => data.people[account];
@@ -903,33 +964,39 @@ function renderList() {
     const copy = element('span', 'row-copy');
     const latest = messages.at(-1);
     copy.append(element('strong', '', label), element('small', '', latest ? (latest.deleted ? 'Сообщение удалено' : latest.text) : (id === 'group' ? 'Обязательный чат команды' : 'Начните переписку')));
-    row.append(mark, copy);
-    list.append(row);
-  }
-  if ('объявления'.includes(query) || data.group.name.toLocaleLowerCase('ru').includes(query)) {
-    list.append(element('div','section-label','Для всех'));
-  }
-  if ('объявления'.includes(query)) {
-    addRow('channel', 'Объявления', data.announcements);
-  }
-  if (data.group.name.toLocaleLowerCase('ru').includes(query)) addRow('group',data.group.name,data.group.messages);
-  if ('работа'.includes(query)) {
-    const row = makeButton('',() => openRoom('work'),'row');
-    row.setAttribute('aria-current',String(room === 'work'));
-    const mark = element('span','avatar channel','▤');
-    const copy = element('span','row-copy');
-    const count = data.tasks?.length || 0;
-    copy.append(element('strong','','Работа'),element('small','',count ? 'Назначено заданий: '+count : 'Личные задания'));
     row.append(mark,copy);
+    if (latest?.time) row.append(element('time','row-time',latest.time));
     list.append(row);
   }
-  if (canPost() && !query) list.append(makeButton('Назначить задание',() => openTaskForm(),'action task-shortcut'));
-  const peers = Object.keys(data.chats).map(key => key.split(':')).filter(pair => pair.includes(account)).map(pair => pair.find(id => id !== account)).filter(id => data.people[id].name.toLocaleLowerCase('ru').includes(query));
-  peers.sort((a,b) => (data.chats[chatKey(b)].at(-1)?.sentAt || 0) - (data.chats[chatKey(a)].at(-1)?.sentAt || 0));
-  if (peers.length || !query) list.append(element('div','section-label','Личные чаты'));
-  for (const id of peers) addRow(id, data.people[id].name, data.chats[chatKey(id)]);
+  const announcements = 'объявления'.includes(query);
+  const group = data.group.name.toLocaleLowerCase('ru').includes(query);
+  const work = 'работа'.includes(query);
+  if (chatFilter !== 'personal' && (announcements || group || work)) {
+    if (chatFilter === 'all') list.append(element('div','section-label','Команда'));
+    if (announcements) addRow('channel','Объявления',data.announcements);
+    if (group) addRow('group',data.group.name,data.group.messages);
+    if (work) {
+      const row = makeButton('',() => openRoom('work'),'row');
+      row.setAttribute('aria-current',String(room === 'work'));
+      const mark = element('span','avatar channel','▤');
+      const copy = element('span','row-copy');
+      const count = data.tasks?.length || 0;
+      copy.append(element('strong','','Работа'),element('small','',count ? 'Назначено заданий: '+count : 'Личные задания'));
+      row.append(mark,copy);
+      list.append(row);
+    }
+    if (canPost() && !query) list.append(makeButton('Назначить задание',() => openTaskForm(),'action task-shortcut'));
+  }
+  if (chatFilter !== 'team') {
+    const peers = Object.keys(data.chats).map(key => key.split(':')).filter(pair => pair.includes(account))
+      .map(pair => pair.find(id => id !== account))
+      .filter(id => data.people[id]?.name.toLocaleLowerCase('ru').includes(query));
+    peers.sort((a,b) => (data.chats[chatKey(b)].at(-1)?.sentAt || 0) - (data.chats[chatKey(a)].at(-1)?.sentAt || 0));
+    if (chatFilter === 'all' && (peers.length || !query)) list.append(element('div','section-label','Личные чаты'));
+    for (const id of peers) addRow(id,data.people[id].name,data.chats[chatKey(id)]);
+    if (!query && !peers.length) list.append(element('p','empty','Нажмите «Новый чат», чтобы написать участнику.'));
+  }
   if (!list.children.length) list.append(element('p','empty','Ничего не найдено.'));
-  else if (!query && !peers.length) list.append(element('p','empty','Нажмите «Новый чат», чтобы написать участнику.'));
 }
 let renderedRoom;
 let pinHistoryScroll = false;
@@ -953,6 +1020,7 @@ function renderRoom() {
   renderedRoom = room;
   byId('main').classList.toggle('market',room === 'market');
   thread.classList.toggle('channel-thread',room === 'channel');
+  thread.classList.toggle('conversation-thread',room !== 'market' && room !== 'work');
   byId('room-settings').hidden = room !== 'group' || !canPost();
   if (room === 'market') return renderMarket();
   if (room === 'work') return renderWork();
@@ -986,14 +1054,19 @@ function renderRoom() {
   }
   if (!messages.length) chat.append(element('div','date','Начало переписки'));
   let currentDate;
+  let previous;
   for (const msg of messages) {
     const day = msg.sentAt ? new Date(msg.sentAt).toLocaleDateString('ru', {day:'numeric', month:'long'}) : 'Пример переписки';
     if (day !== currentDate) {
       chat.append(element('div','date',day));
       currentDate = day;
+      previous = undefined;
     }
     const card = element('article', msg.from === account && !channel ? 'message own' : 'message');
-    if (channel || group) {
+    const grouped = !channel && previous && !previous.deleted && !msg.deleted && msg.from === previous.from
+      && msg.sentAt - previous.sentAt < 5*60*1000;
+    if (grouped) card.classList.add('grouped');
+    if (channel || (group && !grouped)) {
       const author = makeButton(data.people[msg.from]?.name || 'Участник',() => data.people[msg.from] && showProfile(msg.from),'message-author identity-name');
       appendBadges(author,msg.from);
       card.append(author);
@@ -1006,11 +1079,15 @@ function renderRoom() {
         card.append(makeButton('Показать оригинал',() => showDeleted(msg,channel || group),'message-delete'));
       }
     } else card.append(element('p','',msg.text));
-    card.append(element('time','',msg.time));
+    const meta = element('div','message-meta');
     if (!msg.deleted && (msg.from === account || ((channel || group) && canPost()))) {
-      card.append(makeButton('Удалить',() => removeMessage(msg),'message-delete'));
+      const button = makeButton('Удалить',() => removeMessage(msg),'message-delete message-remove');
+      meta.append(button);
     }
+    meta.append(element('time','',msg.time));
+    card.append(meta);
     chat.append(card);
+    previous = msg;
   }
   fitComposer();
   thread.scrollTop = follow ? thread.scrollHeight : Math.max(0,oldTop+(pinHistoryScroll ? thread.scrollHeight-oldHeight : 0));
@@ -1129,6 +1206,7 @@ function roomMessages() {
   return data.chats[chatKey(room)];
 }
 function openRoom(id) {
+  const changed = room !== id || !byId('shell').classList.contains('in-chat');
   room = id;
   if (id !== 'work') cloud?.focusRoom(activeRoomKey());
   byId('message').value = '';
@@ -1136,6 +1214,10 @@ function openRoom(id) {
   renderList();
   renderRoom();
   if (mobile.matches) byId('room-title').focus({preventScroll:true});
+  if (changed && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    byId('thread-inner').getAnimations().forEach(animation => animation.cancel());
+    byId('thread-inner').animate([{opacity:.78,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],{duration:140,easing:'ease-out'});
+  }
 }
 
 function showContacts() {
@@ -1300,13 +1382,11 @@ function render() {
   byId('main').hidden = !allowed;
   byId('gate').hidden = allowed;
   byId('shell').classList.toggle('access', !allowed);
-  byId('rail-chats').hidden = !allowed;
-  byId('rail-admin').hidden = !canPost();
-  byId('mobile-admin').hidden = !canPost();
+  byId('chat-admin').hidden = !canPost();
   const previous = visiblePending;
   visiblePending = canPost() ? new Set(Object.entries(data.people)
     .filter(([,person]) => person.status === 'pending' && !person.banned).map(([id]) => id)) : null;
-  for (const id of ['rail-admin','mobile-admin']) byId(id).classList.toggle('has-pending',Boolean(visiblePending?.size));
+  byId('chat-admin').classList.toggle('has-pending',Boolean(visiblePending?.size));
   if (previous && visiblePending && [...visiblePending].some(id => !previous.has(id))) {
     notify('Поступила новая заявка.');
   }
@@ -1317,8 +1397,6 @@ function render() {
     profileCopy.append(element('small','',me().name));
     byId('role-button').replaceChildren(marker,profileCopy);
   }
-  byId('rail-account').hidden = !allowed;
-  byId('rail-account').textContent = me()?.name?.[0] ?? 'О';
   if (allowed) {
     stopWaitingGame();
     shownGate = null;
@@ -1329,26 +1407,27 @@ function render() {
 byId('new-chat').onclick = showContacts;
 byId('room-settings').innerHTML = icon('settings')+'<span>Настройки</span>';
 byId('room-settings').onclick = showGroupSettings;
-byId('mobile-admin').onclick = showAdmin;
-byId('rail-admin').onclick = showAdmin;
+byId('chat-admin').onclick = showAdmin;
 byId('role-button').onclick = () => showProfile(account);
-byId('rail-account').onclick = () => account && showProfile(account);
 byId('room-avatar').onclick = () => showProfile(room);
 byId('members').onclick = showMembers;
 byId('giveaways').innerHTML = icon('gift') + '<span>Розыгрыши</span>';
 byId('giveaways').onclick = showMarket;
 byId('close').onclick = () => dialog.close();
-byId('rail-chats').onclick = () => {
-  room = 'channel';
-  field.value = '';
-  byId('shell').classList.remove('in-chat');
-  render();
-};
 byId('back').onclick = () => {
   byId('shell').classList.remove('in-chat');
   if (mobile.matches) byId('sidebar-title').focus({preventScroll:true});
 };
 byId('chat-search').oninput = renderList;
+for (const filter of document.querySelectorAll('[data-chat-filter]')) {
+  filter.onclick = () => {
+    chatFilter = filter.dataset.chatFilter;
+    for (const button of filter.parentElement.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed',String(button === filter));
+    }
+    renderList();
+  };
+}
 byId('composer').onsubmit = async event => {
   event.preventDefault();
   const text = field.value.trim();
@@ -2098,7 +2177,7 @@ function showEventEditor() {
 let cloud;
 dialog.addEventListener('close',() => cloud?.refresh());
 let accessMessage = 'Подключение к Firebase…';
-let accessStep = '';
+let accessStep = 'loading-profile';
 let accessMode = 'login';
 let accessEmail = '';
 let accessName = '';
@@ -2206,6 +2285,14 @@ function showAccess() {
   const verify = accessStep === 'verify-email';
   if (verify && verificationUI?.host === host && host.contains(verificationUI.check)) return;
   verificationUI = undefined;
+  if (accessStep === 'loading-profile') {
+    host.replaceChildren(element('h2','access-title','Открываем ОНЭ'),element('p','access-note',accessMessage));
+    const progress = element('div','access-progress');
+    progress.setAttribute('role','progressbar');
+    progress.setAttribute('aria-label','Загрузка профиля');
+    host.append(progress);
+    return;
+  }
   const reset = accessMode === 'reset';
   const register = accessMode === 'register';
   const title = verify ? 'Подтвердите почту' : account ? 'Ваш профиль' : reset ? 'Сброс пароля' : register ? 'Создайте аккаунт' : 'Вход в ОНЭ';
@@ -2342,6 +2429,7 @@ async function connect() {
     },() => dialog.open && !adminDialogOpen());
     render();
   } catch (error) {
+    accessStep = '';
     accessMessage = error.message === 'missing-config'
       ? 'Подключение ещё не настроено. Добавьте конфигурацию веб-приложения Firebase.'
       : 'Firebase недоступен. Проверьте подключение и перезагрузите страницу.';
