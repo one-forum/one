@@ -103,13 +103,6 @@ h1,h2,p { margin:0; }
 .back { display:none; }
 .thread { min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:clamp(16px,3.8vw,42px) clamp(14px,5vw,62px); background:radial-gradient(ellipse at 70% 0%,#1d2c2d 0,transparent 58%),radial-gradient(#30384a 1px,transparent 1px) var(--canvas); background-size:auto,26px 26px; }
 .thread-inner { max-width:860px; min-width:0; margin:auto; }
-.hero { position:relative; overflow:hidden; isolation:isolate; display:grid; align-content:center; min-height:222px; padding:clamp(22px,5vw,44px); border:1px solid #516447; border-radius:25px; background:linear-gradient(118deg,#283b34,#192a27 62%,#23382f); margin-bottom:24px; box-shadow:0 14px 38px #0005; }
-.hero::before,.hero::after { content:""; position:absolute; z-index:-1; pointer-events:none; }
-.hero::before { right:-66px; top:50%; width:390px; aspect-ratio:1; transform:translateY(-50%) rotate(-24deg) scaleX(.7); border-radius:50%; background:repeating-radial-gradient(circle,#d9fa8200 0 11px,#d9fa8266 12px 13px,#d9fa8200 14px 20px); mask-image:linear-gradient(105deg,transparent 5%,black 55%); }
-.hero::after { right:14%; top:13%; width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 22px 4px #d9fa825c; }
-.hero .eyebrow { color:#e2f6bb; }
-.hero h2 { font-size:clamp(2.05rem,5vw,3.6rem); line-height:1; letter-spacing:-.063em; margin:2px 0 11px; }
-.hero p { font-size:.98rem; line-height:1.52; color:#d8e6d9; max-width:340px; }
 .date { display:table; margin:0 auto 15px; background:#202636; border:1px solid #354053; border-radius:22px; color:var(--muted); font-size:.78rem; padding:5px 11px; }
 .message { width:fit-content; max-width:min(86%,560px); background:var(--surface); border:1px solid #354053; border-radius:5px 17px 17px; margin-bottom:12px; padding:11px 14px; box-shadow:0 3px 14px #0003; }
 .message.own { margin-left:auto; background:#263c33; border-color:#455d45; border-radius:17px 5px 17px 17px; }
@@ -165,11 +158,6 @@ dialog::backdrop { background:#080b13b8; }
   .back { border:0; background:transparent; width:44px; }
   .required { display:none; }
   .applicant { grid-column:1; }
-  .hero { border-radius:18px; min-height:142px; padding:19px; margin-bottom:15px; }
-  .hero::before { width:265px; right:-79px; opacity:.65; }
-  .hero::after { display:none; }
-  .hero h2 { font-size:2rem; margin-bottom:7px; }
-  .hero p { font-size:.9rem; }
   .thread { padding:13px 12px; }
   .message { max-width:92%; }
   .footer { padding:8px 11px max(8px,var(--safe-bottom)); }
@@ -182,7 +170,6 @@ dialog::backdrop { background:#080b13b8; }
   .side-top { padding-top:7px; }
   .game { min-height:50px; padding-block:5px; }
   .roblox { width:36px; height:36px; }
-  .hero { min-height:0; }
 }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important; } }
 
@@ -209,7 +196,6 @@ dialog::backdrop { background:#080b13b8; }
 .danger,.danger:hover { color:#fff; background:#933c4b; }
 .giveaway-card { padding:13px; margin-bottom:12px; border:1px solid var(--border); border-radius:15px; background:var(--rail); }
 .giveaway-card p { margin:6px 0; }
-.hero p { overflow-wrap:anywhere; }
 @media(max-width:760px) {
   .side-tools { padding-inline:15px; }
   .room-tool { font-size:0; width:44px; padding:0; }
@@ -247,81 +233,126 @@ dialog::backdrop { background:#080b13b8; }
 .has-pending{position:relative}.has-pending::after{content:'';position:absolute;right:5px;top:5px;width:7px;height:7px;background:var(--accent);border-radius:50%}
 .task-card{width:100%;max-width:760px;margin:12px auto}.task-shortcut{margin:8px 0;width:100%}
 
+
+/* Messenger theme */
 :root {
-  --canvas:#0a1020; --rail:#0d1426; --panel:#111a2d; --surface:#19253e;
-  --surface-hover:#233453; --border:#263551; --text:#f4f7ff; --muted:#a9b8d5;
-  --accent:#a9c5ff; --accent-ink:#111c39; --focus:#b0d1ff;
-  --selected:#1c3057; --selected-line:#3b5f9e; --sky:#a5c1ff;
+  color-scheme:light;
+  --canvas:#f3f5f8;
+  --rail:#eef1f5;
+  --panel:#fff;
+  --surface:#f6f7fa;
+  --surface-hover:#edf1f7;
+  --border:#dce1ea;
+  --text:#192331;
+  --muted:#536176;
+  --accent:#284f96;
+  --accent-ink:#fff;
+  --focus:#315da5;
+  --selected:#eaf0fb;
 }
-.shell {grid-template-columns:68px clamp(270px,25vw,342px) minmax(0,1fr)}
+.shell {grid-template-columns:64px clamp(270px,25vw,342px) minmax(0,1fr)}
 .shell.access {grid-template-columns:minmax(0,1fr)}
 .shell.access .rail {display:none}
-.brand,.mobile-brand {background:linear-gradient(145deg,#d0dcff,#829fff); color:#10193a; box-shadow:0 6px 24px #5274df35}
-.rail {padding-inline:9px}
-.rail button.current,.row[aria-current=true] {background:var(--selected);border-color:var(--selected-line);color:#e6eeff}
-.rail .account {background:#293965;border-color:#516da3;color:#dde7ff}
-.search:focus-within {border-color:#7294d5}
-.game {min-height:64px;background:#1a2947;border-color:#344b75}
-.game:hover {background:#23375d;border-color:#5e80ba}
-.game small,.external {color:#b4c6eb}
-.roblox {background:#a9c5ff;color:#15264b}
-.avatar.channel {background:#abc5ff;color:#17274d}
-.avatar.blue {background:#2b3e70;color:#deebff}
-.topbar,.footer {background:#111a2d}
-.required {background:#172847;border-color:#344f7b;color:#ccdeff}
-.thread {background:radial-gradient(ellipse at 75% -18%,#20335a 0,transparent 58%),var(--canvas)}
-.hero {min-height:202px;border-color:#42638f;background:linear-gradient(118deg,#1d3260,#19284a 67%,#27457a);box-shadow:0 14px 28px #05091455}
-.hero::before {background:repeating-radial-gradient(circle,#9ebfff00 0 11px,#9ebfff75 12px 13px,#9ebfff00 14px 20px)}
-.hero::after {box-shadow:0 0 22px 4px #a9c5ff5c}
-.hero .eyebrow,.hero p {color:#d5e4ff}
-.date {background:#14213a;border-color:#34486e}
-.message {background:#17233c;border-color:#2a3c61;box-shadow:none}
-.message.own {background:#22396a;border-color:#3a578d}
-dialog,.toast {border-color:#3c5480}
-.applicant {grid-column:1/-1;background:radial-gradient(ellipse at 15% 2%,#192e60 0,transparent 55%),#090e1b; padding:24px;min-height:0}
-.access-layout {width:min(100%,1040px);display:grid;grid-template-columns:1.04fr 1fr;border:1px solid #2d436c;border-radius:30px;overflow:hidden;background:#10192d;box-shadow:0 34px 100px #040711a0}
-.access-cover {display:flex;flex-direction:column;justify-content:space-between;isolation:isolate;overflow:hidden;position:relative;min-height:570px;padding:34px;background:linear-gradient(152deg,#3057ad 0%,#192d68 55%,#111b3c 100%)}
-.access-brand {position:relative;display:flex;align-items:center;gap:12px;font-size:1.1rem;font-weight:850;letter-spacing:.11em}
-.access-logomark {display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:#d6e2ff;color:#18295c}
-.access-logomark .icon {width:23px;height:23px}
-.cover-copy {position:relative}
-.cover-copy strong {font-size:clamp(3rem,6.6vw,5.4rem);line-height:.96;letter-spacing:-.08em}
-.cover-copy p {max-width:290px;margin:17px 0 0;color:#ceddff;font-size:.98rem;line-height:1.55}
-.cover-visual {position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
-.cover-halo,.cover-glyph {position:absolute;top:44%;left:56%;transform:translate(-50%,-50%) rotate(-18deg)}
-.cover-halo {width:90%;aspect-ratio:1;border:1px solid #98b6f15c;border-radius:50%;box-shadow:0 0 0 22px #a7c3ff15,0 0 0 49px #a7c3ff11,0 0 0 78px #a7c3ff0b}
-.cover-glyph {color:#bdd2ff17;font-size:clamp(12rem,31vw,27rem);font-weight:900;line-height:1;text-shadow:0 0 40px #aed1ff19}
-.gate-card {align-self:center;width:100%;padding:clamp(24px,5vw,56px);background:none;border:0;border-radius:0}
-.gate-card .access-title {font-size:clamp(1.95rem,4vw,2.85rem);line-height:1.03;letter-spacing:-.06em}
-.gate-card .access-note {margin:10px 0 23px}
-.auth-form {display:grid;gap:13px}
-.auth-field {display:grid;gap:7px;min-width:0;font-size:.86rem;font-weight:700}
-.auth-field input {width:100%;min-height:47px;border:1px solid #354969;border-radius:11px;background:#0d1528;color:var(--text);font-size:1rem;padding:10px 12px}
-.gate-card .auth-form .action,.gate-card .google-action {width:100%;min-height:47px;margin:1px 0 0}
-.gate-card .google-action {background:#1b2944;border-color:#374e73}
-.gate-card .google-action:hover {background:#25395f}
-.google-mark {display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#eef3ff;color:#284f9e;font-weight:850}
-.gate-card .auth-feedback {margin:0;color:#d9e5ff;font-size:.875rem}
+.rail {background:#202a39;border-color:#202a39;padding:18px 8px;gap:8px}
+.brand {width:40px;height:40px;margin-bottom:12px;border-radius:8px;background:#fff;color:#202a39;box-shadow:none}
+.rail button {width:44px;height:44px;border-radius:8px;color:#c1ccda}
+.rail button:hover,.rail button.current {background:#37465b;border-color:#47576d;color:#fff}
+.rail .account {background:#dce5f2;border-color:transparent;color:#202a39}
+.sidebar,.topbar,.footer {background:var(--panel)}
+.side-top {padding:20px 16px 10px}
+.eyebrow {color:var(--muted);font-size:.72rem;letter-spacing:.08em}
+.side-title h1 {font-size:1.75rem;line-height:1.15;letter-spacing:-.04em}
+.round,.action {border-radius:8px}
+.primary,.primary:hover,#new-chat,#new-chat:hover {background:var(--accent);color:var(--accent-ink)}
+.search {background:var(--surface);border-radius:8px;margin-top:12px}
+.search:focus-within {border-color:var(--focus)}
+.chat-list {padding:0 10px 12px}
+.section-label {padding:15px 8px 7px;letter-spacing:.07em}
+.row {min-height:56px;padding:7px 8px;border-radius:8px;gap:10px}
+.row:hover {background:var(--surface)}
+.row[aria-current=true] {border-color:#d6e2f5;background:var(--selected)}
+.row-copy strong {font-size:.91rem}
+.row-copy small {font-size:.8rem;margin-top:3px}
+.avatar {width:38px;height:38px;border-radius:9px;background:#e8eaf0;color:#39465c}
+.avatar.channel,.avatar.blue {background:#e5edf9;color:#31548d}
+.avatar.mint {background:#e4eeea;color:#355b4e}
+.avatar.peach {background:#f1e8e4;color:#79503d}
+.side-tools {display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 10px;border-top:1px solid var(--border)}
+.side-tools .action,.game {min-height:44px;margin:0;padding:6px 8px;justify-content:center;gap:6px;font-size:.81rem}
+.game {border-color:var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-weight:750}
+.game:hover {background:var(--surface-hover);border-color:#bac8de}
+.game .roblox {width:20px;height:20px;border-radius:0;background:none;color:var(--muted)}
+.game .roblox::before {width:13px;height:13px;border-width:4px}
+.game .external {width:15px;margin-left:0;color:var(--muted)}
+.game .external .icon,.side-tools .action .icon {width:15px;height:15px}
+.side-footer {padding:4px 10px max(4px,var(--safe-bottom))}
+.role-button {display:flex;align-items:center;gap:9px;text-align:left;width:100%;padding:5px 7px;border-radius:8px;color:var(--text)}
+.role-button:hover {background:var(--surface)}
+.role-button .avatar {width:30px;height:30px;border-radius:50%}
+.role-button small {display:block;margin-top:2px;color:var(--muted);font-weight:500;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topbar {padding:10px clamp(12px,3vw,34px);min-height:64px}
+.chat-heading {flex:1}
+.chat-heading h2 {font-size:1.12rem}
+.chat-heading small {max-width:42ch;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chat-heading .avatar:disabled {opacity:1}
+.room-tool {margin-left:0;flex:none}
+.room-settings {flex:none}
+.required {flex:none;background:var(--surface);border-color:var(--border);border-radius:8px;color:var(--muted)}
+.thread {padding:clamp(16px,3vw,32px) clamp(13px,5vw,62px);background:var(--canvas)}
+.thread-inner,.footer form {max-width:810px}
+.date {margin:3px auto 13px;border:0;background:transparent;color:var(--muted);font-weight:650}
+.message {max-width:min(87%,560px);margin-bottom:9px;padding:9px 12px;background:#fff;border:1px solid var(--border);border-radius:4px 11px 11px;box-shadow:none}
+.message.own {background:#eaf0fb;border-color:#d3dff1;border-radius:11px 4px 11px 11px}
+.message time {color:var(--muted)}
+.message-author {font-size:.8rem}
+.thread.channel-thread .message {width:100%;max-width:none;padding:12px 15px;border-left:3px solid #7990b5;border-radius:8px}
+.footer textarea {border-radius:8px;background:var(--surface)}
+dialog,.toast {border-color:var(--border);border-radius:12px;box-shadow:0 12px 34px #1a2b4233}
+dialog::backdrop {background:#17233374}
+.dialog-content .form-error {color:#963b39}
+.role-owner,.badge-gold {color:#795200}
+.role-admin,.badge-lime {color:#356124}
+.badge-violet {color:#644290}
+.badge-blue {color:#2c5482}
+.badge-rose {color:#8e3b61}
+.applicant {grid-column:1/-1;min-height:0;padding:20px;background:var(--canvas)}
+.access-layout {width:min(100%,440px);padding:26px 30px;background:var(--panel);border:1px solid var(--border);border-radius:12px}
+.access-brand {display:flex;align-items:center;gap:10px;font-size:.91rem;font-weight:850;letter-spacing:.1em;margin-bottom:23px}
+.access-logomark {display:grid;place-items:center;width:34px;height:34px;border-radius:8px;background:#202a39;color:#fff}
+.access-logomark .icon {width:20px;height:20px}
+.gate-card {width:100%;padding:0;border:0;border-radius:0}
+.gate-card .access-title {font-size:1.85rem;line-height:1.1;letter-spacing:-.04em}
+.gate-card .access-note {margin:9px 0 17px}
+.auth-form {display:grid;gap:11px}
+.auth-field {display:grid;gap:6px;min-width:0;font-size:.84rem;font-weight:700}
+.auth-field input {width:100%;min-height:45px;padding:9px 11px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:1rem}
+.gate-card .auth-form .action,.gate-card .google-action {width:100%;min-height:45px;margin:0}
+.gate-card .google-action {background:var(--panel);border-color:var(--border)}
+.gate-card .google-action:hover {background:var(--surface)}
+.google-mark {display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#e8eef9;color:#284f9e;font-weight:850}
+.gate-card .auth-feedback {margin:0;color:#783935;font-size:.875rem}
 .auth-feedback:empty {display:none}
-.access-links {display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin:4px 0}
+.access-links {display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}
 .auth-link {padding:0;min-height:44px;background:none;border:0;color:var(--accent);font-size:.875rem;font-weight:700;text-align:left}
 .auth-link:hover {text-decoration:underline}
-.auth-divider {display:flex;gap:12px;align-items:center;margin:8px 0 12px;color:var(--muted);font-size:.78rem}
+.auth-divider {display:flex;gap:12px;align-items:center;margin:3px 0 10px;color:var(--muted);font-size:.78rem}
 .auth-divider::before,.auth-divider::after {content:"";height:1px;flex:1;background:var(--border)}
 @media(max-width:760px) {
   .shell {grid-template-columns:minmax(0,1fr)}
-  .applicant {padding:14px;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom))}
-  .access-layout {max-width:510px;grid-template-columns:minmax(0,1fr);border-radius:23px}
-  .access-cover {min-height:145px;padding:16px 21px;gap:16px}
-  .access-logomark {width:34px;height:34px;border-radius:10px}
-  .access-logomark .icon {width:19px;height:19px}
-  .cover-copy strong {font-size:2.55rem}
-  .cover-copy br,.cover-copy p {display:none}
-  .cover-halo,.cover-glyph {top:57%;left:78%}
-  .cover-halo {width:154px}
-  .cover-glyph {font-size:11rem}
-  .gate-card {padding:23px 20px}
-  .gate-card .access-note {margin-bottom:17px}
+  .side-top {padding:calc(12px + env(safe-area-inset-top,0px)) 12px 9px}
+  .mobile-brand {background:#202a39;color:#fff;border-radius:6px;box-shadow:none}
+  .side-title h1 {font-size:1.55rem}
+  .topbar {padding:calc(6px + env(safe-area-inset-top,0px)) 9px 6px;min-height:58px;gap:5px}
+  .chat-heading {gap:6px}
+  .chat-heading .avatar {width:34px;height:34px;border-radius:8px}
+  .chat-heading small {max-width:35vw}
+  .back {width:37px}
+  .room-settings,.room-tool {width:40px;padding:0}
+  .room-settings span,.room-tool span {display:none}
+  .thread {padding:12px}
+  .message {max-width:91%}
+  .access-layout {padding:20px}
+  .access-brand {margin-bottom:17px}
 }
 </style>
 </head>
@@ -331,7 +362,7 @@ dialog,.toast {border-color:#3c5480}
     <div class="brand" id="brand" aria-label="ОНЭ"></div>
     <button class="current" id="rail-chats" aria-label="Чаты" title="Чаты"></button>
     <button id="rail-admin" aria-label="Заявки и роли" title="Заявки и роли"></button>
-    <button class="account" id="rail-account" aria-label="Роль в демо" title="Роль в демо">В</button>
+    <button class="account" id="rail-account" aria-label="Мой профиль" title="Мой профиль">В</button>
   </nav>
   <aside class="sidebar" id="sidebar" aria-label="Список чатов">
     <div class="side-top">
@@ -339,23 +370,21 @@ dialog,.toast {border-color:#3c5480}
       <div class="side-title"><h1 id="sidebar-title" tabindex="-1">Чаты</h1><button class="round mobile-admin" id="mobile-admin" aria-label="Заявки и роли" title="Заявки и роли"></button><button class="round" id="new-chat" aria-label="Новый чат" title="Новый чат"></button></div>
       <label class="search"><span id="search-icon"></span><span class="sr">Поиск по чатам</span><input id="chat-search" type="search" placeholder="Поиск по чатам" autocomplete="off"></label>
     </div>
-    <a class="game" href="https://roblox.com/share?code=c2a9c4b6347f214990d0499f3717a664&amp;stamp=1798020396885&amp;type=ExperienceDetails" target="_blank" rel="noopener noreferrer"><span class="roblox" aria-hidden="true"></span><span>LOOKSMAX TO RIZZ/<small>Заходи, оцени и получи ОНЭ подарок!</small></span><span class="external" id="external-icon"></span></a>
-    <div class="side-tools"><button class="action" id="giveaways"></button></div>
     <div id="chat-list" class="chat-list"></div>
-    <div class="side-footer"><span>ОНЭ · закрытый чат</span><button class="role-button" id="role-button"></button></div>
+    <div class="side-tools" aria-label="Сервисы">
+      <button class="action" id="giveaways"></button>
+      <a class="game" title="LOOKSMAX TO RIZZ — заходи, оцени и получи ОНЭ подарок!" href="https://roblox.com/share?code=c2a9c4b6347f214990d0499f3717a664&amp;stamp=1798020396885&amp;type=ExperienceDetails" target="_blank" rel="noopener noreferrer"><span class="roblox" aria-hidden="true"></span><span>Roblox</span><span class="external" id="external-icon"></span></a>
+    </div>
+    <div class="side-footer"><button class="role-button" id="role-button"></button></div>
   </aside>
   <main class="main" id="main">
-    <header class="topbar"><div class="chat-heading"><button class="round back" id="back" aria-label="Назад к чатам"></button><button type="button" class="avatar profile-trigger" id="room-avatar"></button><div><h2 id="room-title" tabindex="-1"></h2><small id="room-subtitle"></small></div></div><button type="button" class="action room-tool" id="members" hidden></button><div class="required" id="required"><span id="lock-icon"></span>Обязательный канал</div></header>
+    <header class="topbar"><div class="chat-heading"><button class="round back" id="back" aria-label="Назад к чатам"></button><button type="button" class="avatar profile-trigger" id="room-avatar"></button><div><h2 id="room-title" tabindex="-1"></h2><small id="room-subtitle"></small></div></div><button type="button" class="action room-tool" id="members" hidden></button><button type="button" class="action room-settings" id="room-settings" aria-label="Настройки общего чата" title="Настройки общего чата" hidden></button><div class="required" id="required"><span id="lock-icon"></span>Обязательный канал</div></header>
     <section class="thread" id="thread" aria-label="Переписка"><div class="thread-inner" id="thread-inner"></div></section>
     <footer class="footer"><div class="footer-note" id="readonly"></div><form id="composer"><label class="sr" for="message">Сообщение</label><textarea id="message" rows="1" maxlength="2000" required></textarea><button class="action primary" id="send" type="submit"></button></form></footer>
   </main>
   <section class="applicant" id="gate" hidden aria-label="Вход в ОНЭ">
     <div class="access-layout">
-      <aside class="access-cover">
-        <div class="cover-visual" aria-hidden="true"><div class="cover-halo"></div><div class="cover-glyph">О</div></div>
-        <div class="access-brand"><span class="access-logomark" id="access-logo" aria-hidden="true"></span>ОНЭ</div>
-        <div class="cover-copy"><strong>Свои<br>на связи.</strong><p>Закрытые чаты, объявления и события команды в одном месте.</p></div>
-      </aside>
+      <div class="access-brand"><span class="access-logomark" id="access-logo" aria-hidden="true"></span>ОНЭ Чат</div>
       <div class="gate-card" id="gate-card"></div>
     </div>
   </section>
@@ -363,7 +392,6 @@ dialog,.toast {border-color:#3c5480}
 <dialog id="dialog" aria-labelledby="modal-heading"><div class="dialog-title"><h2 id="modal-heading"></h2><button class="round" id="close" aria-label="Закрыть"></button></div><div class="dialog-content" id="modal-content"></div></dialog>
 <div id="toast" class="toast" role="status" hidden></div>
 <script type="module">
-
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, EmailAuthProvider, onAuthStateChanged, signInWithPopup, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, reauthenticateWithPopup, linkWithCredential, reload, validatePassword } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import { collection, doc, getFirestore, onSnapshot, query, runTransaction, serverTimestamp, where, orderBy, limit, getDocFromServer, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
@@ -699,6 +727,7 @@ const paths = {
   send:'<path d="m3 4 18 8-18 8 4-8-4-8Zm4 8h14"/>',
   users:'<circle cx="9" cy="8" r="3"/><path d="M3 19v-2a6 6 0 0 1 12 0v2m1-14a3 3 0 1 1 0 6m5 8v-2a5 5 0 0 0-3-4"/>',
   gift:'<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M12 9v11M3 13h18M12 9H8a2 2 0 1 1 2-2l2 2Zm0 0h4a2 2 0 1 0-2-2l-2 2Z"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/>',
   channel:'<path d="M4 10v4h4l8 4V6l-8 4H4Zm5 5 1 5m9-10 2-1m-2 5 2 1"/>'
 };
 function icon(name) {
@@ -855,6 +884,8 @@ function renderRoom() {
   const oldHeight = thread.scrollHeight;
   renderedRoom = room;
   byId('main').classList.toggle('market',room === 'market');
+  thread.classList.toggle('channel-thread',room === 'channel');
+  byId('room-settings').hidden = room !== 'group' || !canPost();
   if (room === 'market') return renderMarket();
   if (room === 'work') return renderWork();
   const channel = room === 'channel';
@@ -865,7 +896,7 @@ function renderRoom() {
   byId('room-avatar').disabled = !privateRoom;
   byId('room-avatar').setAttribute('aria-label',privateRoom ? 'Открыть профиль ' + data.people[room].name : 'Значок чата');
   byId('room-title').textContent = channel ? 'Объявления' : group ? data.group.name : data.people[room].name;
-  byId('room-subtitle').textContent = channel ? 'Канал команды ОНЭ' : group ? 'Обязательный чат' : publicName(data.people[room]);
+  byId('room-subtitle').textContent = channel ? 'Канал команды ОНЭ' : group ? data.group.description || 'Общий чат' : publicName(data.people[room]);
   byId('members').hidden = !group;
   byId('members').innerHTML = icon('users') + '<span>Участники</span>';
   byId('members').setAttribute('aria-label','Участники общего чата');
@@ -878,22 +909,6 @@ function renderRoom() {
   byId('send').innerHTML = icon('send') + '<span class="send-label">' + (channel ? 'Опубликовать' : 'Отправить') + '</span>';
   byId('send').setAttribute('aria-label', channel ? 'Опубликовать' : 'Отправить');
   chat.replaceChildren();
-  if (channel) {
-    const hero = element('div','hero');
-    hero.append(element('p','eyebrow','Канал команды'),element('h2','','Новости ОНЭ'),element('p','','Сборы, обновления и важные объявления от администраторов.'));
-    chat.append(hero);
-  }
-  if (group) {
-    const hero = element('div','hero');
-    hero.append(element('h2','',data.group.name));
-    if (data.group.description) hero.append(element('p','',data.group.description));
-    if (canPost()) {
-      const tools = element('div','feature-actions');
-      tools.append(makeButton('Настройки чата',showGroupSettings));
-      hero.append(tools);
-    }
-    chat.append(hero);
-  }
   const messages = roomMessages() || [];
   if (cloud?.hasOlder(activeRoomKey())) {
     chat.append(makeButton('Загрузить предыдущие',() => {
@@ -1227,7 +1242,13 @@ function render() {
   if (previous && visiblePending && [...visiblePending].some(id => !previous.has(id))) {
     notify('Поступила новая заявка.');
   }
-  byId('role-button').textContent = 'Мой профиль';
+  if (allowed) {
+    const marker = element('span','avatar',me().name.slice(0,1).toUpperCase());
+    marker.setAttribute('aria-hidden','true');
+    const profileCopy = element('span','','Мой профиль');
+    profileCopy.append(element('small','',me().name));
+    byId('role-button').replaceChildren(marker,profileCopy);
+  }
   byId('rail-account').hidden = !allowed;
   byId('rail-account').textContent = me()?.name?.[0] ?? 'О';
   if (allowed) {
@@ -1238,6 +1259,8 @@ function render() {
   } else renderGate();
 }
 byId('new-chat').onclick = showContacts;
+byId('room-settings').innerHTML = icon('settings')+'<span>Настройки</span>';
+byId('room-settings').onclick = showGroupSettings;
 byId('mobile-admin').onclick = showAdmin;
 byId('rail-admin').onclick = showAdmin;
 byId('role-button').onclick = () => showProfile(account);
