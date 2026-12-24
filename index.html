@@ -470,10 +470,11 @@ const sortKeys = value => Array.isArray(value) ? value.map(sortKeys) : value && 
   ? Object.fromEntries(Object.keys(value).sort().map(key => [key,sortKeys(value[key])])) : value;
 const equals = (first,second) => JSON.stringify(sortKeys(first)) === JSON.stringify(sortKeys(second));
 const timeText = value => new Date(value).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
+const memberName = name => Boolean(name && [...name].length <= 13 && name.toLocaleLowerCase('ru') !== 'участник');
 const approved = user => user && user.status === 'approved' && !user.banned;
 
 export async function connectChat(publish, defer = () => false) {
-  const config = {"apiKey": "AIzaSyA0TPHuNh-DVNKUFtzODOkrI79hOHWwDV8", "authDomain": "one-messenger-84073.firebaseapp.com", "projectId": "one-messenger-84073", "appId": "1:33071211956:web:6699b6f701fd9887c33ee1"};
+  const config = {"apiKey": "AIzaSyA0TPHuNh-DVNKUFtzODOkrI79hOHWwDV8", "authDomain": "one-messenger-84073.firebaseapp.com", "projectId": "one-messenger-84073", "appId": "1:33071211956:web:6699b6f701fd9887c33ee1", "ownerEmailReview": true};
   if (!config.projectId || !config.apiKey || !config.authDomain || !config.appId) throw new Error('missing-config');
   const app = initializeApp(config);
   const auth = getAuth(app);
@@ -488,19 +489,20 @@ export async function connectChat(publish, defer = () => false) {
   const returnToChat = {url: new URL('.', location.href).href};
   let status = '';
   let authStep = '';
-  const pendingNames = new Map();
-  const nameKey = userId => 'one-pending-name:' + config.projectId + ':' + userId;
-  function pendingName(userId) {
-    try { return pendingNames.get(userId) || localStorage.getItem(nameKey(userId)); }
-    catch { return pendingNames.get(userId); }
+  const drafts = new Map();
+  const draftKey = userId => 'one-pending-name:' + config.projectId + ':' + userId;
+  function profileDraft(userId) {
+    if (drafts.has(userId)) return drafts.get(userId);
+    try { return localStorage.getItem(draftKey(userId)); }
+    catch { return null; }
   }
-  function rememberName(userId,name) {
-    if (name) pendingNames.set(userId,name);
-    else pendingNames.delete(userId);
+  function rememberDraft(userId,draft) {
+    if (draft) drafts.set(userId,draft);
+    else drafts.delete(userId);
     try {
-      if (name) localStorage.setItem(nameKey(userId),name);
-      else localStorage.removeItem(nameKey(userId));
-    } catch { /* Storage can be disabled. Firebase stores the display name. */ }
+      if (draft) localStorage.setItem(draftKey(userId),draft);
+      else localStorage.removeItem(draftKey(userId));
+    } catch { /* The active session still holds the profile draft. */ }
   }
   let pending = false;
   let displayed = new Map();
@@ -676,19 +678,26 @@ export async function connectChat(publish, defer = () => false) {
         const profile = snapshot.data();
         if (!profile) {
           if (creating) return;
+          const name = (profileDraft(user.uid) || user.displayName || '').trim();
+          if (!memberName(name)) {
+            authStep = 'choose-profile';
+            status = '';
+            publishState(true);
+            return;
+          }
           creating = true;
-          const name = (pendingName(user.uid) || user.displayName || 'Участник').trim().slice(0,60) || 'Участник';
+          const username = 'user.'+user.uid.replace(/[^a-zA-Z0-9]/g,'').slice(0,8);
           void runTransaction(db,async transaction => {
             if ((await transaction.get(ref)).exists()) return;
             if (session !== generation) throw new Error('conflict');
-            transaction.set(ref,{name,username:'user.'+user.uid.slice(0,12),bio:'',role:'applicant',status:'new',publicId:0,banned:false,hiddenFromGroup:false});
+            transaction.set(ref,{name,username,bio:'',role:'applicant',status:'new',publicId:0,banned:false,hiddenFromGroup:false});
           }).catch(profileError).finally(() => { creating = false; });
           return;
         }
         if (equals(own,profile)) return;
         revision++;
         own = profile;
-        rememberName(user.uid,null);
+        rememberDraft(user.uid,null);
         authStep = '';
         if (approved(own)) watchShared();
         else stopShared();
@@ -709,7 +718,7 @@ export async function connectChat(publish, defer = () => false) {
     }
   }
 
-  async function save(state,{clearBadgeFor} = {}) {
+  async function save(state,{clearBadgeFor,shareApplicationEmail = false} = {}) {
     if (pending || !uid || uid !== activeUser) throw new Error('conflict');
     const session = generation;
     const readRevision = revision;
@@ -739,6 +748,11 @@ export async function connectChat(publish, defer = () => false) {
           else transaction.set(documentFor(row.bucket,row.id),value);
         }
         if (clearBadgeFor) transaction.delete(documentFor('badges',clearBadgeFor));
+        if (shareApplicationEmail && config.ownerEmailReview === true) {
+          const user = auth.currentUser;
+          if (user?.uid !== uid || !user.emailVerified || !user.email) throw new Error('verified-email-required');
+          transaction.set(documentFor('applicationContacts',uid),{email:user.email});
+        }
       });
       if (session === generation && clearBadgeFor) maps.badges.delete(clearBadgeFor);
       if (session === generation && readRevision === revision) {
@@ -756,6 +770,22 @@ export async function connectChat(publish, defer = () => false) {
   return {
     get pending(){return pending;},
     emailEnabled: config.emailSignIn !== false,
+    ownerEmailReview: config.ownerEmailReview === true,
+    readApplicationContact:async id => {
+      if (config.ownerEmailReview !== true || own?.role !== 'owner' || !approved(own)) return null;
+      const snapshot = await getDocFromServer(documentFor('applicationContacts',id));
+      return snapshot.data()?.email ?? null;
+    },
+    get suggestedName() {
+      const name = auth.currentUser?.displayName?.trim();
+      return memberName(name) ? name : '';
+    },
+    completeProfile:name => {
+      const user = auth.currentUser;
+      if (!user || authStep !== 'choose-profile' || !memberName(name)) return;
+      rememberDraft(user.uid,name);
+      return restoreSession(user);
+    },
     refresh:() => publishState(),
     focusRoom,
     hasOlder:room => Boolean(history.get(room) >= pageSize && !fullHistory.has(room)),
@@ -791,10 +821,10 @@ export async function connectChat(publish, defer = () => false) {
     loginWithEmail:(email,password) => signInWithEmailAndPassword(auth,email,password),
     createEmailAccount:async (email,password,name) => {
       const displayName = name.trim();
-      if (!displayName || displayName.length > 60) throw Object.assign(new Error('invalid-name'),{code:'auth/invalid-display-name'});
+      if (!memberName(displayName)) throw Object.assign(new Error('invalid-name'),{code:'auth/invalid-display-name'});
       checkPasswordLength(password);
       const {user} = await createUserWithEmailAndPassword(auth,email,password);
-      rememberName(user.uid,displayName);
+      rememberDraft(user.uid,displayName);
       try { await updateProfile(user,{displayName}); }
       catch { /* Profile creation can recover the name from this browser. */ }
       try {
@@ -864,7 +894,11 @@ function icon(name) {
 for (const [id, name] of Object.entries({'chat-brand':'brand','access-logo':'brand','access-mail-icon':'mail','access-id-icon':'users','chat-admin':'shield','new-chat':'edit','search-icon':'search','external-icon':'external',back:'back','lock-icon':'lock',close:'close'})) {
   byId(id).innerHTML = icon(name);
 }
-const memberUsername = /^[a-zA-Z0-9.]{5,}$/;
+const memberUsername = /^[a-zA-Z0-9.]{5,13}$/;
+const reservedName = value => value.toLocaleLowerCase('ru') === 'участник';
+const allowedMemberName = value => Boolean(value && !reservedName(value) && [...value].length <= 13);
+const nameError = 'Введите имя до 13 символов. «Участник» зарезервировано.';
+const usernameError = 'Введите от 5 до 13 символов: латинские буквы, цифры и точку.';
 let data = {people:{}, announcements:[], chats:{}, group:{name:'Общий чат',description:'',messages:[]}, giftData:{items:[],events:[],prices:{},nextSerial:1,nextEvent:1}};
 let account = '';
 function nextPublicId(role) {
@@ -1245,6 +1279,23 @@ let adminViewVersion;
 let visiblePending;
 function adminVersion() { return JSON.stringify(data.people); }
 function adminDialogOpen() { return dialog.open && byId('modal-heading').textContent === 'Заявки и роли'; }
+function appendApplicationEmail(host,id) {
+  if (!isOwner() || !cloud?.ownerEmailReview) return;
+  const actions = element('div','feature-actions');
+  const label = element('p','field-help');
+  label.setAttribute('role','status');
+  const reveal = makeButton('Показать почту',async () => {
+    reveal.disabled = true;
+    try {
+      const email = await cloud.readApplicationContact(id);
+      label.textContent = email || 'Адрес не был передан с заявкой.';
+      reveal.hidden = Boolean(email);
+    } catch { label.textContent = 'Не удалось загрузить почту.'; }
+    finally { reveal.disabled = false; }
+  });
+  actions.append(reveal);
+  host.append(actions,label);
+}
 function showAdmin() {
   if (!canPost()) return;
   adminViewVersion = adminVersion();
@@ -1252,9 +1303,10 @@ function showAdmin() {
   host.append(makeButton('Назначить задание',() => openTaskForm(),'action primary'));
   const pending = Object.entries(data.people).filter(([,person]) => person.status === 'pending' && !person.banned);
   if (!pending.length) host.append(element('p','','Нет заявок на рассмотрении.'));
-  for (const [,person] of pending) {
+  for (const [id,person] of pending) {
     const card = element('div','request');
-    card.append(element('strong','',person.name));
+    card.append(element('strong','',person.name),element('small','',publicName(person)));
+    appendApplicationEmail(card,id);
     card.append(makeButton('Принять', async () => {
       person.role = 'member';
       if (person.publicId < 1000) person.publicId = nextPublicId('member');
@@ -1367,12 +1419,25 @@ function renderGate() {
   host.replaceChildren(element('div','eyebrow','ОНЭ Чат'), element('h2','','Доступ к чату'));
   const detail = {banned:'Этот аккаунт заблокирован. Повторная заявка недоступна.',new:'Отправьте заявку, чтобы администраторы открыли вам доступ.',pending:'Заявка на рассмотрении.',rejected:'Администратор отклонил заявку.'};
   host.append(element('p','',detail[status]));
-  if (status === 'new') host.append(makeButton('Подать заявку', async () => {
-    if (me().banned) return;
-    me().status = 'pending';
-    if (!await save()) return;
-    renderGate();
-  },'action primary'));
+  if (status === 'new') {
+    const form = element('form','auth-form');
+    const name = !allowedMemberName(person.name) ? applicantNameInput(form) : null;
+    if (cloud.ownerEmailReview) {
+      form.append(element('p','field-help','При отправке заявки владелец ОНЭ увидит подтверждённый адрес вашей почты.'));
+    }
+    const submit = element('button','action primary','Подать заявку');
+    submit.type = 'submit';
+    form.append(submit);
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (me().banned || (name && !validApplicantName(name))) return;
+      if (name) me().name = name.value.trim();
+      if (!memberUsername.test(me().username)) me().username = 'user.'+account.replace(/[^a-zA-Z0-9]/g,'').slice(0,8);
+      me().status = 'pending';
+      if (await save({shareApplicationEmail:true})) renderGate();
+    };
+    host.append(form);
+  }
   if (status === 'pending') host.append(makeWaitingGame());
   host.append(makeButton('Выйти', () => cloud.logout()));
 }
@@ -1567,6 +1632,7 @@ function showProfile(id) {
   const facts = element('div','profile-facts');
   facts.append(element('span','','ID ' + person.publicId),element('span','',person.banned ? 'Заблокирован' : roleName[person.role]));
   host.append(header,facts);
+  if (id !== account) appendApplicationEmail(host,id);
   if (person.bio) host.append(element('p','profile-bio',person.bio));
   const controls = element('div','feature-actions');
   if (id === account) controls.append(makeButton('Редактировать', showProfileEditor, 'action primary'),makeButton('Выйти',() => cloud.logout()));
@@ -1646,11 +1712,11 @@ function showProfileEditor() {
   const person = me();
   const host = openModal('Редактировать профиль');
   const form = element('form');
-  const name = formField(form,'Имя','edit-name',person.name,{max:60});
+  const name = formField(form,'Имя','edit-name',person.name,{max:canPost() ? 60 : undefined});
   const username = formField(form,'Юзернейм','edit-username',person.username);
   username.autocapitalize = 'none';
   username.spellcheck = false;
-  form.append(element('p','field-help',canPost() ? 'Поддерживаются кириллица и другие символы. Юзернейм должен быть уникальным.' : 'От 5 символов. Латинские буквы, цифры и точка.'));
+  form.append(element('p','field-help',canPost() ? 'Поддерживаются кириллица и другие символы. Юзернейм должен быть уникальным.' : 'Имя до 13 символов. Юзернейм — от 5 до 13 латинских букв, цифр или точек.'));
   const bio = formField(form,'О себе','edit-bio',person.bio,{multiline:true,optional:true,max:500});
   const publicId = canPost() ? formField(form,'Публичный ID','edit-id',person.publicId,{numeric:true,max:16}) : null;
   const feedback = element('p','form-error');
@@ -1665,7 +1731,8 @@ function showProfileEditor() {
     const nextUsername = username.value.trim().normalize('NFC');
     const nextId = publicId ? Number(publicId.value.trim()) : person.publicId;
     if (!nextName || !nextUsername) feedback.textContent = 'Укажите имя и юзернейм.';
-    else if (!canPost() && !memberUsername.test(nextUsername)) feedback.textContent = 'Введите от 5 символов: латинские буквы, цифры и точку.';
+    else if (nextName !== person.name && (reservedName(nextName) || (!canPost() && !allowedMemberName(nextName)))) feedback.textContent = canPost() ? 'Имя «Участник» зарезервировано.' : nameError;
+    else if (!canPost() && nextUsername !== person.username && !memberUsername.test(nextUsername)) feedback.textContent = usernameError;
     else if (usernameTaken(nextUsername,account)) feedback.textContent = 'Этот юзернейм уже занят.';
     else if (publicId && (!/^[0-9]+$/.test(publicId.value.trim()) || !Number.isSafeInteger(nextId) || nextId < 1)) feedback.textContent = 'ID должен быть положительным целым числом.';
     else if (publicId && me().role === 'admin' && (nextId < 100 || nextId > 999)) feedback.textContent = 'ID администратора должен быть от 100 до 999.';
@@ -2187,7 +2254,7 @@ let verificationDeliveryFailed = false;
 
 function authError(error) {
   return ({
-    'auth/invalid-display-name':'Введите имя длиной до 60 символов.',
+    'auth/invalid-display-name':nameError,
     'auth/invalid-email':'Проверьте адрес электронной почты.',
     'auth/invalid-credential':'Проверьте почту и пароль. Если нужно, восстановите пароль.',
     'auth/wrong-password':'Проверьте почту и пароль.',
@@ -2216,6 +2283,19 @@ function authInput(host,label,id,type,autocomplete) {
   wrapper.append(input);
   host.append(wrapper);
   return input;
+}
+function applicantNameInput(form,initial = '') {
+  const name = authInput(form,'Имя в чате','auth-name','text','name');
+  name.value = initial;
+  name.parentElement.append(element('small','','До 13 символов. Это имя видно в заявке и профиле.'));
+  name.oninput = () => { name.setCustomValidity(''); accessName = name.value; };
+  return name;
+}
+function validApplicantName(name) {
+  if (allowedMemberName(name.value.trim())) return true;
+  name.setCustomValidity(nameError);
+  name.reportValidity();
+  return false;
 }
 function authAction(button,feedback,action) {
   return async () => {
@@ -2295,7 +2375,7 @@ function showAccess() {
   }
   const reset = accessMode === 'reset';
   const register = accessMode === 'register';
-  const title = verify ? 'Подтвердите почту' : account ? 'Ваш профиль' : reset ? 'Сброс пароля' : register ? 'Создайте аккаунт' : 'Вход в ОНЭ';
+  const title = verify ? 'Подтвердите почту' : accessStep === 'choose-profile' ? 'Создайте профиль' : account ? 'Ваш профиль' : reset ? 'Сброс пароля' : register ? 'Создайте аккаунт' : 'Вход в ОНЭ';
   host.replaceChildren(element('h2','access-title',title));
   const detail = verify ? 'Откройте ссылку из письма и вернитесь сюда.' : accessMessage || (!account
     ? register ? 'После регистрации подтвердите почту и подайте заявку в команду.'
@@ -2332,6 +2412,20 @@ function showAccess() {
       const actions = element('div','verify-actions');
       actions.append(check,resend);
       host.append(element('strong','verify-address',cloud.verificationEmail),actions,feedback,retry);
+    } else if (accessStep === 'choose-profile') {
+      const form = element('form','auth-form');
+      const name = applicantNameInput(form,accessName || cloud.suggestedName);
+      const submit = element('button','action primary','Продолжить');
+      submit.type = 'submit';
+      form.append(submit);
+      form.onsubmit = async event => {
+        event.preventDefault();
+        if (!validApplicantName(name)) return;
+        submit.disabled = true;
+        try { await cloud.completeProfile(name.value.trim()); }
+        finally { submit.disabled = false; }
+      };
+      host.append(form);
     } else if (accessStep === 'profile-error') {
       host.append(makeButton('Повторить',() => cloud.retryProfile(),'action primary'));
     }
@@ -2347,14 +2441,7 @@ function showAccess() {
   }
   const form = element('form','auth-form');
   form.dataset.accessMode = accessMode;
-  const name = register ? authInput(form,'Как к вам обращаться?','auth-name','text','name') : null;
-  if (name) {
-    name.value = accessName;
-    name.maxLength = 60;
-    name.placeholder = 'Например, Саша';
-    name.parentElement.append(element('small','','Это имя увидят в заявке и профиле.'));
-    name.oninput = () => { accessName = name.value; name.setCustomValidity(''); };
-  }
+  const name = register ? applicantNameInput(form,accessName) : null;
   const email = authInput(form,'Электронная почта','auth-email','email','username');
   email.value = accessEmail;
   email.oninput = () => { accessEmail = email.value; };
@@ -2372,11 +2459,7 @@ function showAccess() {
       catch (error) { if (error.code !== 'auth/user-not-found') throw error; }
       feedback.textContent = 'Если эта почта зарегистрирована, на неё придёт ссылка.';
     } else if (register) {
-      if (!name.value.trim()) {
-        name.setCustomValidity('Введите имя.');
-        name.reportValidity();
-        return;
-      }
+      if (!validApplicantName(name)) return;
       const sent = await cloud.createEmailAccount(email.value.trim(),password.value,name.value.trim());
       if (!sent) {
         verificationDeliveryFailed = true;
