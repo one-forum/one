@@ -392,8 +392,9 @@ dialog::backdrop {background:#17233374}
 <dialog id="dialog" aria-labelledby="modal-heading"><div class="dialog-title"><h2 id="modal-heading"></h2><button class="round" id="close" aria-label="Закрыть"></button></div><div class="dialog-content" id="modal-content"></div></dialog>
 <div id="toast" class="toast" role="status" hidden></div>
 <script type="module">
+
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
-import { getAuth, GoogleAuthProvider, EmailAuthProvider, onAuthStateChanged, signInWithPopup, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, reauthenticateWithPopup, linkWithCredential, reload, validatePassword } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, EmailAuthProvider, onAuthStateChanged, signInWithPopup, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, reauthenticateWithPopup, linkWithCredential, reload } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import { collection, doc, getFirestore, onSnapshot, query, runTransaction, serverTimestamp, where, orderBy, limit, getDocFromServer, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 
 const defaults = {name:'Общий чат',description:'Чат команды ОНЭ'};
@@ -600,13 +601,13 @@ export async function connectChat(publish, defer = () => false) {
   }
   onAuthStateChanged(auth,restoreSession);
 
-  async function checkPasswordPolicy(password) {
-    if (password.length < 8 || !(await validatePassword(auth,password)).isValid) {
+  function checkPasswordLength(password) {
+    if (password.length < 8) {
       throw Object.assign(new Error('password-policy'),{code:'auth/weak-password'});
     }
   }
 
-  async function save(state) {
+  async function save(state,{clearBadgeFor} = {}) {
     if (pending || !uid || uid !== activeUser) throw new Error('conflict');
     const session = generation;
     const readRevision = revision;
@@ -635,7 +636,9 @@ export async function connectChat(publish, defer = () => false) {
           if (value === null) transaction.delete(documentFor(row.bucket,row.id));
           else transaction.set(documentFor(row.bucket,row.id),value);
         }
+        if (clearBadgeFor) transaction.delete(documentFor('badges',clearBadgeFor));
       });
+      if (session === generation && clearBadgeFor) maps.badges.delete(clearBadgeFor);
       if (session === generation && readRevision === revision) {
         for (const [,row] of changes) {
           if (row.value === null) maps[row.bucket].delete(row.id);
@@ -658,9 +661,13 @@ export async function connectChat(publish, defer = () => false) {
       if (approved(own) && history.has(room) && !fullHistory.has(room)) watchMessages(room,history.get(room)+pageSize);
     },
     assignTask:(id,to,text) => setDoc(documentFor('tasks',id),{to,from:uid,text,created:serverTimestamp()}),
-    setBadge:(id,value) => value === null
+    setBadge:(id,value,expectedRole) => value === null
       ? deleteDoc(documentFor('badges',id))
-      : setDoc(documentFor('badges',id),value),
+      : runTransaction(db,async transaction => {
+        const profile = await transaction.get(documentFor('users',id));
+        if (profile.data()?.role !== expectedRole) throw new Error('conflict');
+        transaction.set(documentFor('badges',id),value);
+      }),
     removeMessage:id => {
       const by = uid;
       const messageRef = documentFor('messages',id);
@@ -681,9 +688,14 @@ export async function connectChat(publish, defer = () => false) {
     login:() => signInWithPopup(auth,new GoogleAuthProvider()),
     loginWithEmail:(email,password) => signInWithEmailAndPassword(auth,email,password),
     createEmailAccount:async (email,password) => {
-      await checkPasswordPolicy(password);
+      checkPasswordLength(password);
       const {user} = await createUserWithEmailAndPassword(auth,email,password);
-      await sendEmailVerification(user,returnToChat);
+      try {
+        await sendEmailVerification(user,returnToChat);
+        return true;
+      } catch {
+        return false;
+      }
     },
     resendVerification:() => sendEmailVerification(auth.currentUser,returnToChat),
     checkVerification:async () => {
@@ -705,7 +717,7 @@ export async function connectChat(publish, defer = () => false) {
     linkPassword:async password => {
       const user = auth.currentUser;
       if (!user?.email || !user.emailVerified) throw new Error('verified-email-required');
-      await checkPasswordPolicy(password);
+      checkPasswordLength(password);
       await reauthenticateWithPopup(user,new GoogleAuthProvider());
       if (auth.currentUser?.uid !== user.uid) throw new Error('account-changed');
       await linkWithCredential(user,EmailAuthProvider.credential(user.email,password));
@@ -776,14 +788,14 @@ window.visualViewport?.addEventListener('resize', syncViewport);
 mobile.addEventListener('change', syncViewport);
 field.addEventListener('input', fitComposer);
 syncViewport();
-async function save() {
+async function save(options) {
   const unlock = document.createElement('div');
   unlock.className = 'busy';
   unlock.setAttribute('role','status');
   unlock.textContent = 'Сохраняем изменения…';
   document.body.append(unlock);
   try {
-    await cloud.save(data);
+    await cloud.save(data,options);
     return true;
   } catch (error) {
     notify(error.code === 'permission-denied' ? 'Недостаточно прав для этого действия.' : error.message === 'conflict' ? 'Данные уже изменились. Повторите действие.' : 'Сохранить не удалось. Проверьте подключение.');
@@ -1367,12 +1379,13 @@ async function changeRole(id, done = () => showProfile(id)) {
     while (usernameTaken(username)) username += '.';
     person.username = username;
   }
-  if (await save()) done();
+  if (await save({clearBadgeFor:id})) done();
 }
 function showBadgeEditor(id) {
   if (!isOwner() || !isApproved(data.people[id])) return;
   const host = openModal('Значок · '+data.people[id].name);
   const old = data.badges?.[id];
+  const expectedRole = data.people[id].role;
   const form = element('form');
   const text = formField(form,'Текст значка','badge-text',old?.text || '',{max:24});
   const icon = picker(form,'badge-icon','Символ',Object.entries(badgeIcons));
@@ -1392,7 +1405,7 @@ function showBadgeEditor(id) {
     if (!isOwner() || submit.disabled) return;
     submit.disabled = true;
     try {
-      await cloud.setBadge(id,payload);
+      await cloud.setBadge(id,payload,expectedRole);
       dialog.close();
     } catch { notify('Не удалось сохранить значок.'); }
     finally { submit.disabled = false; }
@@ -1626,7 +1639,7 @@ function viewGift(item, recipient) {
   if (isCopy) {
     const owner = data.people[item.holder];
     const maker = data.people[item.createdBy];
-    host.append(element('p','','NFT #' + item.serial + ' · Создал: ' + maker.name + ' · Владелец: ' + (owner ? owner.name : 'Ожидает передачи')));
+    host.append(element('p','','NFT #' + item.serial + ' · Создал: ' + (maker?.name || 'Участник') + ' · ' + (owner ? 'Владелец: ' + owner.name : 'В запасе')));
   }
   const actions = element('div','feature-actions');
   actions.append(currencyToggle(() => viewGift(item, recipient)));
@@ -1635,8 +1648,25 @@ function viewGift(item, recipient) {
   if (isCopy && canPost() && item.createdBy === account && !item.holder && !item.event) {
     actions.append(makeButton('Передать подарок',() => giftFromStock(item),'action primary'));
   }
+  if (isCopy && canReturnGift(item)) {
+    const sender = canPost() && item.createdBy === account;
+    actions.append(makeButton(sender ? 'Вернуть в запас' : 'Вернуть отправителю',() => returnGift(item.serial,item.holder)));
+  }
   if (!isCopy && isOwner()) actions.append(makeButton('Изменить цену', () => editPrice(kind,() => viewGift(item,recipient))));
   host.append(actions);
+}
+function canReturnGift(item) {
+  return Boolean(item?.holder && !item.event && isApproved(me())
+    && (item.holder === account || (canPost() && item.createdBy === account)));
+}
+async function returnGift(serial,expectedHolder) {
+  const item = gifts.items.find(gift => gift.serial === serial);
+  if (!canReturnGift(item) || item.holder !== expectedHolder) return;
+  if (!confirm('Вернуть подарок #' + serial + ' в запас создателя?')) return;
+  item.holder = null;
+  if (!await save()) return;
+  dialog.close();
+  notify('Подарок возвращён в запас.');
 }
 function findGiftRecipient(value) {
   const text = value.trim();
@@ -2026,7 +2056,10 @@ function authError(error) {
     'auth/weak-password':'Придумайте более надёжный пароль длиной от 8 символов.',
     'auth/too-many-requests':'Слишком много попыток. Попробуйте чуть позже.',
     'auth/operation-not-allowed':'Вход по почте пока отключён в Firebase.',
-    'auth/network-request-failed':'Проверьте интернет и попробуйте ещё раз.',
+    'auth/network-request-failed': navigator.onLine
+      ? 'Сервис входа Firebase не ответил. Повторите попытку через минуту.'
+      : 'Устройство сейчас не подключено к интернету.',
+    'auth/password-does-not-meet-requirements':'Выберите пароль, который соответствует требованиям проекта.',
     'auth/unauthorized-domain':'Этот адрес сайта ещё не добавлен в Firebase Authentication.',
     'auth/user-mismatch':'Подтвердите аккаунт тем же Google-профилем, с которым вошли.',
     'auth/popup-blocked':'Разрешите всплывающие окна для ОНЭ и повторите попытку.',
@@ -2127,11 +2160,8 @@ function showAccess() {
       catch (error) { if (error.code !== 'auth/user-not-found') throw error; }
       feedback.textContent = 'Если эта почта зарегистрирована, на неё придёт ссылка.';
     } else if (register) {
-      try { await cloud.createEmailAccount(email.value.trim(),password.value); }
-      catch (error) {
-        if (accessStep !== 'verify-email') throw error;
-        notify('Письмо не отправилось. Можно повторить отправку.');
-      }
+      const sent = await cloud.createEmailAccount(email.value.trim(),password.value);
+      if (!sent) notify('Аккаунт создан. Нажмите «Отправить письмо ещё раз», чтобы подтвердить почту.');
     } else {
       await cloud.loginWithEmail(email.value.trim(),password.value);
     }
