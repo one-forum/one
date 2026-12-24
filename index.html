@@ -246,6 +246,83 @@ dialog::backdrop { background:#080b13b8; }
 .message-tombstone p{color:var(--muted);font-style:italic}.deleted-original{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border:1px solid var(--border);border-radius:8px}.waiting-game{margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:10px}.waiting-grid{display:grid;grid-template-columns:repeat(3,minmax(32px,1fr));gap:5px;margin:6px 0}.waiting-tile{min-height:38px;border:1px solid var(--border);border-radius:6px;font-size:1.2rem;background:var(--panel);color:var(--muted)}.waiting-tile:not(:disabled){color:var(--accent);border-color:var(--accent)}
 .has-pending{position:relative}.has-pending::after{content:'';position:absolute;right:5px;top:5px;width:7px;height:7px;background:var(--accent);border-radius:50%}
 .task-card{width:100%;max-width:760px;margin:12px auto}.task-shortcut{margin:8px 0;width:100%}
+
+:root {
+  --canvas:#0a1020; --rail:#0d1426; --panel:#111a2d; --surface:#19253e;
+  --surface-hover:#233453; --border:#263551; --text:#f4f7ff; --muted:#a9b8d5;
+  --accent:#a9c5ff; --accent-ink:#111c39; --focus:#b0d1ff;
+  --selected:#1c3057; --selected-line:#3b5f9e; --sky:#a5c1ff;
+}
+.shell {grid-template-columns:68px clamp(270px,25vw,342px) minmax(0,1fr)}
+.shell.access {grid-template-columns:minmax(0,1fr)}
+.shell.access .rail {display:none}
+.brand,.mobile-brand {background:linear-gradient(145deg,#d0dcff,#829fff); color:#10193a; box-shadow:0 6px 24px #5274df35}
+.rail {padding-inline:9px}
+.rail button.current,.row[aria-current=true] {background:var(--selected);border-color:var(--selected-line);color:#e6eeff}
+.rail .account {background:#293965;border-color:#516da3;color:#dde7ff}
+.search:focus-within {border-color:#7294d5}
+.game {min-height:64px;background:#1a2947;border-color:#344b75}
+.game:hover {background:#23375d;border-color:#5e80ba}
+.game small,.external {color:#b4c6eb}
+.roblox {background:#a9c5ff;color:#15264b}
+.avatar.channel {background:#abc5ff;color:#17274d}
+.avatar.blue {background:#2b3e70;color:#deebff}
+.topbar,.footer {background:#111a2d}
+.required {background:#172847;border-color:#344f7b;color:#ccdeff}
+.thread {background:radial-gradient(ellipse at 75% -18%,#20335a 0,transparent 58%),var(--canvas)}
+.hero {min-height:202px;border-color:#42638f;background:linear-gradient(118deg,#1d3260,#19284a 67%,#27457a);box-shadow:0 14px 28px #05091455}
+.hero::before {background:repeating-radial-gradient(circle,#9ebfff00 0 11px,#9ebfff75 12px 13px,#9ebfff00 14px 20px)}
+.hero::after {box-shadow:0 0 22px 4px #a9c5ff5c}
+.hero .eyebrow,.hero p {color:#d5e4ff}
+.date {background:#14213a;border-color:#34486e}
+.message {background:#17233c;border-color:#2a3c61;box-shadow:none}
+.message.own {background:#22396a;border-color:#3a578d}
+dialog,.toast {border-color:#3c5480}
+.applicant {grid-column:1/-1;background:radial-gradient(ellipse at 15% 2%,#192e60 0,transparent 55%),#090e1b; padding:24px;min-height:0}
+.access-layout {width:min(100%,1040px);display:grid;grid-template-columns:1.04fr 1fr;border:1px solid #2d436c;border-radius:30px;overflow:hidden;background:#10192d;box-shadow:0 34px 100px #040711a0}
+.access-cover {display:flex;flex-direction:column;justify-content:space-between;isolation:isolate;overflow:hidden;position:relative;min-height:570px;padding:34px;background:linear-gradient(152deg,#3057ad 0%,#192d68 55%,#111b3c 100%)}
+.access-brand {position:relative;display:flex;align-items:center;gap:12px;font-size:1.1rem;font-weight:850;letter-spacing:.11em}
+.access-logomark {display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:#d6e2ff;color:#18295c}
+.access-logomark .icon {width:23px;height:23px}
+.cover-copy {position:relative}
+.cover-copy strong {font-size:clamp(3rem,6.6vw,5.4rem);line-height:.96;letter-spacing:-.08em}
+.cover-copy p {max-width:290px;margin:17px 0 0;color:#ceddff;font-size:.98rem;line-height:1.55}
+.cover-visual {position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+.cover-halo,.cover-glyph {position:absolute;top:44%;left:56%;transform:translate(-50%,-50%) rotate(-18deg)}
+.cover-halo {width:90%;aspect-ratio:1;border:1px solid #98b6f15c;border-radius:50%;box-shadow:0 0 0 22px #a7c3ff15,0 0 0 49px #a7c3ff11,0 0 0 78px #a7c3ff0b}
+.cover-glyph {color:#bdd2ff17;font-size:clamp(12rem,31vw,27rem);font-weight:900;line-height:1;text-shadow:0 0 40px #aed1ff19}
+.gate-card {align-self:center;width:100%;padding:clamp(24px,5vw,56px);background:none;border:0;border-radius:0}
+.gate-card .access-title {font-size:clamp(1.95rem,4vw,2.85rem);line-height:1.03;letter-spacing:-.06em}
+.gate-card .access-note {margin:10px 0 23px}
+.auth-form {display:grid;gap:13px}
+.auth-field {display:grid;gap:7px;min-width:0;font-size:.86rem;font-weight:700}
+.auth-field input {width:100%;min-height:47px;border:1px solid #354969;border-radius:11px;background:#0d1528;color:var(--text);font-size:1rem;padding:10px 12px}
+.gate-card .auth-form .action,.gate-card .google-action {width:100%;min-height:47px;margin:1px 0 0}
+.gate-card .google-action {background:#1b2944;border-color:#374e73}
+.gate-card .google-action:hover {background:#25395f}
+.google-mark {display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#eef3ff;color:#284f9e;font-weight:850}
+.gate-card .auth-feedback {margin:0;color:#d9e5ff;font-size:.875rem}
+.auth-feedback:empty {display:none}
+.access-links {display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin:4px 0}
+.auth-link {padding:0;min-height:44px;background:none;border:0;color:var(--accent);font-size:.875rem;font-weight:700;text-align:left}
+.auth-link:hover {text-decoration:underline}
+.auth-divider {display:flex;gap:12px;align-items:center;margin:8px 0 12px;color:var(--muted);font-size:.78rem}
+.auth-divider::before,.auth-divider::after {content:"";height:1px;flex:1;background:var(--border)}
+@media(max-width:760px) {
+  .shell {grid-template-columns:minmax(0,1fr)}
+  .applicant {padding:14px;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom))}
+  .access-layout {max-width:510px;grid-template-columns:minmax(0,1fr);border-radius:23px}
+  .access-cover {min-height:145px;padding:16px 21px;gap:16px}
+  .access-logomark {width:34px;height:34px;border-radius:10px}
+  .access-logomark .icon {width:19px;height:19px}
+  .cover-copy strong {font-size:2.55rem}
+  .cover-copy br,.cover-copy p {display:none}
+  .cover-halo,.cover-glyph {top:57%;left:78%}
+  .cover-halo {width:154px}
+  .cover-glyph {font-size:11rem}
+  .gate-card {padding:23px 20px}
+  .gate-card .access-note {margin-bottom:17px}
+}
 </style>
 </head>
 <body>
@@ -272,14 +349,23 @@ dialog::backdrop { background:#080b13b8; }
     <section class="thread" id="thread" aria-label="Переписка"><div class="thread-inner" id="thread-inner"></div></section>
     <footer class="footer"><div class="footer-note" id="readonly"></div><form id="composer"><label class="sr" for="message">Сообщение</label><textarea id="message" rows="1" maxlength="2000" required></textarea><button class="action primary" id="send" type="submit"></button></form></footer>
   </main>
-  <section class="applicant" id="gate" hidden><div class="gate-card" id="gate-card"></div></section>
+  <section class="applicant" id="gate" hidden aria-label="Вход в ОНЭ">
+    <div class="access-layout">
+      <aside class="access-cover">
+        <div class="cover-visual" aria-hidden="true"><div class="cover-halo"></div><div class="cover-glyph">О</div></div>
+        <div class="access-brand"><span class="access-logomark" id="access-logo" aria-hidden="true"></span>ОНЭ</div>
+        <div class="cover-copy"><strong>Свои<br>на связи.</strong><p>Закрытые чаты, объявления и события команды в одном месте.</p></div>
+      </aside>
+      <div class="gate-card" id="gate-card"></div>
+    </div>
+  </section>
 </div>
 <dialog id="dialog" aria-labelledby="modal-heading"><div class="dialog-title"><h2 id="modal-heading"></h2><button class="round" id="close" aria-label="Закрыть"></button></div><div class="dialog-content" id="modal-content"></div></dialog>
 <div id="toast" class="toast" role="status" hidden></div>
 <script type="module">
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
-import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, EmailAuthProvider, onAuthStateChanged, signInWithPopup, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, reauthenticateWithPopup, linkWithCredential, reload, validatePassword } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import { collection, doc, getFirestore, onSnapshot, query, runTransaction, serverTimestamp, where, orderBy, limit, getDocFromServer, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 
 const defaults = {name:'Общий чат',description:'Чат команды ОНЭ'};
@@ -304,7 +390,10 @@ export async function connectChat(publish, defer = () => false) {
   let uid = '';
   let own = null;
   let ownStop = () => {};
-  let status = 'Войдите через Google и подайте заявку.';
+  auth.languageCode = 'ru';
+  const returnToChat = {url: new URL('.', location.href).href};
+  let status = '';
+  let authStep = '';
   let pending = false;
   let displayed = new Map();
   let generation = 0;
@@ -345,7 +434,7 @@ export async function connectChat(publish, defer = () => false) {
     state.giftData.nextSerial = Math.max(0,...state.giftData.items.map(item => item.serial)) + 1;
     state.giftData.nextEvent = Math.max(0,...state.giftData.events.map(event => event.id)) + 1;
     displayed = records(state);
-    publish(structuredClone(state),uid,status);
+    publish(structuredClone(state),uid,status,authStep);
   }
 
   function records(state) {
@@ -435,18 +524,28 @@ export async function connectChat(publish, defer = () => false) {
     for (const room of ['group','channel']) if (!history.has(room)) watchMessages(room,room === focusedRoom ? pageSize : 1);
   }
 
-  onAuthStateChanged(auth,async user => {
+  async function restoreSession(user) {
     const session = ++generation;
     stopShared();
     ownStop();
     own = null;
     activeUser = user?.uid ?? '';
     uid = activeUser;
-    status = uid ? 'Загружаем профиль…' : 'Войдите через Google и подайте заявку.';
+    authStep = '';
+    status = uid ? 'Загружаем профиль…' : '';
     publishState(true);
     if (!user) return;
     const ref = documentFor('users',user.uid);
     try {
+      if (!user.emailVerified) {
+        const {signInProvider} = await user.getIdTokenResult();
+        if (session !== generation) return;
+        if (signInProvider === 'password') {
+          authStep = 'verify-email';
+          publishState(true);
+          return;
+        }
+      }
       await runTransaction(db,async transaction => {
         if ((await transaction.get(ref)).exists()) return;
         const name = (user.displayName || 'Участник').trim().slice(0,60) || 'Участник';
@@ -470,7 +569,14 @@ export async function connectChat(publish, defer = () => false) {
       status = 'Не удалось создать профиль. Проверьте, что Firestore настроен и правила опубликованы.';
       publishState(true);
     }
-  });
+  }
+  onAuthStateChanged(auth,restoreSession);
+
+  async function checkPasswordPolicy(password) {
+    if (password.length < 8 || !(await validatePassword(auth,password)).isValid) {
+      throw Object.assign(new Error('password-policy'),{code:'auth/weak-password'});
+    }
+  }
 
   async function save(state) {
     if (pending || !uid || uid !== activeUser) throw new Error('conflict');
@@ -516,6 +622,7 @@ export async function connectChat(publish, defer = () => false) {
   }
   return {
     get pending(){return pending;},
+    emailEnabled: config.emailSignIn !== false,
     refresh:() => publishState(),
     focusRoom,
     hasOlder:room => Boolean(history.get(room) >= pageSize && !fullHistory.has(room)),
@@ -544,12 +651,41 @@ export async function connectChat(publish, defer = () => false) {
     },
     save,
     login:() => signInWithPopup(auth,new GoogleAuthProvider()),
+    loginWithEmail:(email,password) => signInWithEmailAndPassword(auth,email,password),
+    createEmailAccount:async (email,password) => {
+      await checkPasswordPolicy(password);
+      const {user} = await createUserWithEmailAndPassword(auth,email,password);
+      await sendEmailVerification(user,returnToChat);
+    },
+    resendVerification:() => sendEmailVerification(auth.currentUser,returnToChat),
+    checkVerification:async () => {
+      const user = auth.currentUser;
+      if (!user) return false;
+      await reload(user);
+      if (auth.currentUser?.uid !== user.uid || !user.emailVerified) return false;
+      await user.getIdToken(true);
+      if (auth.currentUser?.uid !== user.uid) return false;
+      await restoreSession(user);
+      return true;
+    },
+    resetPassword:email => sendPasswordResetEmail(auth,email,returnToChat),
+    get canLinkPassword() {
+      const user = auth.currentUser;
+      return Boolean(config.emailSignIn !== false && user?.emailVerified && user.providerData.some(provider => provider.providerId === 'google.com')
+        && !user.providerData.some(provider => provider.providerId === 'password'));
+    },
+    linkPassword:async password => {
+      const user = auth.currentUser;
+      if (!user?.email || !user.emailVerified) throw new Error('verified-email-required');
+      await checkPasswordPolicy(password);
+      await reauthenticateWithPopup(user,new GoogleAuthProvider());
+      if (auth.currentUser?.uid !== user.uid) throw new Error('account-changed');
+      await linkWithCredential(user,EmailAuthProvider.credential(user.email,password));
+    },
     logout:() => signOut(auth)
   };
 }
 
-
-'use strict';
 const byId = id => document.getElementById(id);
 const paths = {
   brand:'<path d="M19 11a7 7 0 1 1-3.1-5.8M12 12l8-8m-4 0h4v4"/>',
@@ -568,7 +704,7 @@ const paths = {
 function icon(name) {
   return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + paths[name] + '</svg>';
 }
-for (const [id, name] of Object.entries({brand:'brand','mobile-brand':'brand','rail-chats':'chat','rail-admin':'shield','mobile-admin':'shield','new-chat':'edit','search-icon':'search','external-icon':'external',back:'back','lock-icon':'lock',close:'close'})) {
+for (const [id, name] of Object.entries({brand:'brand','access-logo':'brand','mobile-brand':'brand','rail-chats':'chat','rail-admin':'shield','mobile-admin':'shield','new-chat':'edit','search-icon':'search','external-icon':'external',back:'back','lock-icon':'lock',close:'close'})) {
   byId(id).innerHTML = icon(name);
 }
 const memberUsername = /^[a-zA-Z0-9.]{5,}$/;
@@ -1080,6 +1216,7 @@ function render() {
   byId('sidebar').hidden = !allowed;
   byId('main').hidden = !allowed;
   byId('gate').hidden = allowed;
+  byId('shell').classList.toggle('access', !allowed);
   byId('rail-chats').hidden = !allowed;
   byId('rail-admin').hidden = !canPost();
   byId('mobile-admin').hidden = !canPost();
@@ -1266,6 +1403,7 @@ function showProfile(id) {
     controls.append(makeButton('Написать', () => startChat(id), 'action primary'));
     controls.append(makeButton('Подарок', () => showGiftCatalog(id)));
   }
+  if (id === account && cloud?.canLinkPassword) controls.append(makeButton('Добавить вход по паролю',showPasswordSettings));
   if (id === account && isOwner()) {
     controls.append(makeButton('Управление ценами', () => {
       dialog.close();
@@ -1851,26 +1989,153 @@ function showEventEditor() {
 let cloud;
 dialog.addEventListener('close',() => cloud?.refresh());
 let accessMessage = 'Подключение к Firebase…';
+let accessStep = '';
+let accessMode = 'login';
+let accessEmail = '';
+
+function authError(error) {
+  return ({
+    'auth/invalid-email':'Проверьте адрес электронной почты.',
+    'auth/invalid-credential':'Проверьте почту и пароль. Если нужно, восстановите пароль.',
+    'auth/wrong-password':'Проверьте почту и пароль.',
+    'auth/user-not-found':'Проверьте почту и пароль.',
+    'auth/email-already-in-use':'У этой почты уже есть аккаунт. Войдите или восстановите пароль.',
+    'auth/weak-password':'Придумайте более надёжный пароль длиной от 8 символов.',
+    'auth/too-many-requests':'Слишком много попыток. Попробуйте чуть позже.',
+    'auth/operation-not-allowed':'Вход по почте пока отключён в Firebase.',
+    'auth/network-request-failed':'Проверьте интернет и попробуйте ещё раз.',
+    'auth/unauthorized-domain':'Этот адрес сайта ещё не добавлен в Firebase Authentication.',
+    'auth/user-mismatch':'Подтвердите аккаунт тем же Google-профилем, с которым вошли.',
+    'auth/popup-blocked':'Разрешите всплывающие окна для ОНЭ и повторите попытку.',
+    'auth/popup-closed-by-user':'Окно подтверждения закрыто.',
+    'auth/provider-already-linked':'У этого аккаунта уже есть вход по паролю.'
+  })[error?.code] || 'Не удалось выполнить действие. Попробуйте ещё раз.';
+}
+function authInput(host,label,id,type,autocomplete) {
+  const wrapper = element('label','auth-field');
+  wrapper.htmlFor = id;
+  wrapper.append(element('span','',label));
+  const input = element('input');
+  Object.assign(input,{id,type,autocomplete,required:true});
+  wrapper.append(input);
+  host.append(wrapper);
+  return input;
+}
+function authAction(button,feedback,action) {
+  return async () => {
+    if (button.disabled) return;
+    button.disabled = true;
+    feedback.textContent = '';
+    try { await action(); }
+    catch (error) { feedback.textContent = authError(error); }
+    finally { button.disabled = false; }
+  };
+}
+function showPasswordSettings() {
+  const host = openModal('Вход по паролю');
+  host.append(element('p','','Задайте пароль для почты текущего аккаунта. Google попросит подтвердить вход.'));
+  const form = element('form');
+  const password = authInput(form,'Новый пароль','profile-password','password','new-password');
+  password.minLength = 8;
+  const feedback = element('p','form-error');
+  feedback.setAttribute('role','status');
+  const submit = element('button','action primary','Добавить вход по паролю');
+  submit.type = 'submit';
+  form.append(feedback,submit);
+  host.append(form);
+  const link = authAction(submit,feedback,async () => {
+    await cloud.linkPassword(password.value);
+    showProfile(account);
+    notify('Вход по почте и паролю подключён.');
+  });
+  form.onsubmit = event => { event.preventDefault(); void link(); };
+}
 function showAccess() {
   stopWaitingGame();
   shownGate = null;
   const host = byId('gate-card');
-  host.replaceChildren(element('div','eyebrow','ОНЭ Чат'),element('h2','','Закрытый мессенджер'),element('p','',accessMessage));
-  if (cloud && !account) host.append(makeButton('Войти через Google', async () => {
-    try { await cloud.login(); }
-    catch (error) { notify(error.code === 'auth/unauthorized-domain' ? 'Этот адрес ещё не добавлен в Firebase Authentication.' : 'Не удалось войти через Google.'); }
-  },'action primary'));
-  if (cloud && account) host.append(makeButton('Выйти', () => cloud.logout()));
+  if (cloud && !account && host.querySelector('[data-access-mode]')?.dataset.accessMode === accessMode) return;
+  const verify = accessStep === 'verify-email';
+  const reset = accessMode === 'reset';
+  const register = accessMode === 'register';
+  const title = verify ? 'Подтвердите почту' : account ? 'Ваш профиль' : reset ? 'Сброс пароля' : register ? 'Создайте аккаунт' : 'Вход в ОНЭ';
+  host.replaceChildren(element('h2','access-title',title));
+  const detail = verify ? 'Откройте ссылку из письма и вернитесь сюда.' : accessMessage || (!account ? 'Войдите, чтобы открыть чаты или подать заявку.' : '');
+  if (detail) host.append(element('p','access-note',detail));
+  if (!cloud) return;
+  const feedback = element('p','auth-feedback');
+  feedback.setAttribute('role','status');
+  if (account) {
+    if (verify) {
+      const check = makeButton('Я подтвердил почту',null,'action primary');
+      check.onclick = authAction(check,feedback,async () => {
+        if (!await cloud.checkVerification()) feedback.textContent = 'Почта ещё не подтверждена. Проверьте ссылку в письме.';
+      });
+      const resend = makeButton('Отправить письмо ещё раз');
+      resend.onclick = authAction(resend,feedback,async () => {
+        await cloud.resendVerification();
+        feedback.textContent = 'Письмо отправлено.';
+      });
+      host.append(check,resend,feedback);
+    }
+    host.append(makeButton('Выйти',() => cloud.logout(),'auth-link'));
+    return;
+  }
+  const google = makeButton('Войти через Google',null,'action google-action');
+  google.prepend(element('b','google-mark','G'));
+  google.onclick = authAction(google,feedback,() => cloud.login());
+  if (!cloud.emailEnabled) {
+    host.append(google,feedback);
+    return;
+  }
+  const form = element('form','auth-form');
+  form.dataset.accessMode = accessMode;
+  const email = authInput(form,'Электронная почта','auth-email','email','username');
+  email.value = accessEmail;
+  email.oninput = () => { accessEmail = email.value; };
+  const password = reset ? null : authInput(form,'Пароль','auth-password','password',register ? 'new-password' : 'current-password');
+  if (register) password.minLength = 8;
+  const submit = element('button','action primary',reset ? 'Отправить ссылку' : register ? 'Создать аккаунт' : 'Войти');
+  submit.type = 'submit';
+  form.append(submit,feedback);
+  const send = authAction(submit,feedback,async () => {
+    if (reset) {
+      try { await cloud.resetPassword(email.value.trim()); }
+      catch (error) { if (error.code !== 'auth/user-not-found') throw error; }
+      feedback.textContent = 'Если эта почта зарегистрирована, на неё придёт ссылка.';
+    } else if (register) {
+      try { await cloud.createEmailAccount(email.value.trim(),password.value); }
+      catch (error) {
+        if (accessStep !== 'verify-email') throw error;
+        notify('Письмо не отправилось. Можно повторить отправку.');
+      }
+    } else {
+      await cloud.loginWithEmail(email.value.trim(),password.value);
+    }
+  });
+  form.onsubmit = event => { event.preventDefault(); void send(); };
+  host.append(form);
+  const modeButton = (label,mode) => makeButton(label,() => {
+    accessMode = mode;
+    showAccess();
+    byId('auth-email')?.focus();
+  },'auth-link');
+  const links = element('div','access-links');
+  if (accessMode === 'login') links.append(modeButton('Создать аккаунт','register'),modeButton('Забыли пароль?','reset'));
+  else links.append(modeButton('Вернуться ко входу','login'));
+  host.append(links);
+  host.append(element('div','auth-divider','или'),google);
 }
 async function connect() {
   render();
   try {
-    cloud = await connectChat((next,uid,status) => {
+    cloud = await connectChat((next,uid,status,step) => {
       if (account !== uid || !isApproved(next.people[uid])) {
         dialog.close();
       }
       if (account !== uid) {
         visiblePending = null;
+        if (uid) { accessMode = 'login'; accessEmail = ''; }
         room = 'channel';
         field.value = '';
       }
@@ -1878,6 +2143,7 @@ async function connect() {
       data = next;
       gifts = data.giftData;
       accessMessage = status;
+      accessStep = step;
       if (!['channel','group','market','work'].includes(room) && !data.people[room]) room = 'channel';
       render();
       if (adminDialogOpen() && canPost() && adminViewVersion !== adminVersion()) {
